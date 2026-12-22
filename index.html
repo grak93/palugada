@@ -492,38 +492,6 @@
     }
     .info { font-size: 12px; color: #67e8f9; margin-top: 8px; min-height: 16px; }
 
-    .sa-footer {
-      margin-top: auto;
-      border-top: 1px solid var(--border-subtle);
-      padding: 14px 20px;
-      font-size: 12px;
-      color: var(--text-muted);
-      background: rgba(9, 15, 30, 0.86);
-      backdrop-filter: blur(12px);
-    }
-    .sa-footer-inner {
-      max-width: 1245px;
-      margin: 0 auto;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px 18px;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .sa-footer-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-    }
-    .sa-footer-links a {
-      color: inherit;
-      text-decoration: none;
-    }
-    .sa-footer-links a:hover {
-      color: #f8fafc;
-      text-decoration: underline;
-    }
-
     @media (max-width: 720px) {
       .body-wrap { flex-direction: column; }
       aside { width: 100%; border-right: none; border-bottom: 1px solid var(--border-subtle); flex-direction: row; flex-wrap: wrap; }
@@ -537,7 +505,7 @@
         background-image: none !important;
         color: #0f172a !important;
       }
-      header, aside, #login-box, .sa-footer, .digika-banner-tag, .digika-section:nth-of-type(1),
+      header, aside, #login-box, .digika-banner-tag, .digika-section:nth-of-type(1),
       .row, .digika-info, .digika-rekap-box,
       th:last-child, td:last-child, .digika-del-btn {
         display: none !important;
@@ -823,21 +791,6 @@
         </div>
       </main>
     </div>
-
-    <footer class="sa-footer" role="contentinfo">
-      <div class="sa-footer-inner">
-        <div class="sa-footer-copy">
-          (bANGsa) Hak Cipta &copy; 2024-2026 Data Part of Pepes Peda
-        </div>
-        <nav class="sa-footer-links" aria-label="Tautan navigasi">
-          <a href="https://grak93.github.io/palugada/">Super App</a>
-          <a id="sa-link-presensi" href="https://grak93.github.io/palugada/PresensiPeserta.html?rapat=saraoh&tgl=2026-12-23">Form Peserta</a>
-          <a href="https://github.com/grak93/palugada" target="_blank" rel="noopener noreferrer">Repo</a>
-          <a href="https://github.com/grak93/palugada/actions" target="_blank" rel="noopener noreferrer">Actions</a>
-          <a href="https://github.com/grak93/palugada/settings" target="_blank" rel="noopener noreferrer">Settings</a>
-        </nav>
-      </div>
-    </footer>
   </div>
 
   <script>
@@ -877,11 +830,6 @@
 
     var padelRafId = null, padelKeys = {}, padelModeLawan = '2p', padelTargetPoin = 7, padelState = null;
     var historiGame = { memory: [], kuis: [], hitung: [], padel: [] };
-
-    function sinkronFooterPresensi(urlPeserta) {
-      var footerLink = document.getElementById('sa-link-presensi');
-      if (footerLink && urlPeserta) footerLink.href = urlPeserta;
-    }
 
     function muatDataPresensiDariStorage() {
       try {
@@ -931,7 +879,6 @@
       var openBtn = document.getElementById('btn-buka-link-peserta');
       if (linkInp) linkInp.value = urlPeserta;
       if (openBtn) openBtn.href = urlPeserta;
-      sinkronFooterPresensi(urlPeserta);
       simpanDataPresensiKeStorage();
       renderPresensi();
     }
@@ -1640,10 +1587,24 @@
     document.getElementById('inp-nip').addEventListener('keydown', function (e) { if (e.key === 'Enter') masukApp(); });
     document.getElementById('inp-pass').addEventListener('keydown', function (e) { if (e.key === 'Enter') masukApp(); });
 
-    muatDataPresensiDariStorage();
-    updateLinkDanRekap();
-    renderLog();
-    renderHistoriGame();
+    (function () {
+      try {
+        var loginBox = document.getElementById('login-box');
+        var mainApp = document.getElementById('main-app');
+        if (loginBox) loginBox.style.display = 'flex';
+        if (mainApp) mainApp.style.display = 'none';
+      } catch (e) {}
+
+      try {
+        muatDataPresensiDariStorage();
+        updateLinkDanRekap();
+        renderLog();
+        renderHistoriGame();
+      } catch (e) {
+        var errEl = document.getElementById('login-err');
+        if (errEl) errEl.textContent = 'Peringatan storage: ' + (e && e.message ? e.message : e);
+      }
+    })();
   </script>
 </body>
 </html>
