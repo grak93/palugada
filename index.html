@@ -949,4 +949,676 @@
       renderLog();
     }
     function renderLog() {
-      var el =
+      var el = document.getElementById('log-list');
+      if (!logAkses.length) { el.innerHTML = '<li><span>Belum ada log akses.</span></li>'; return; }
+      el.innerHTML = logAkses.map(function (i) {
+        return '<li><span><strong>NIP: ' + i.nip + '</strong> — ' + i.ket + '</span><span style="color:#94a3b8;font-size:12px;">' + i.waktu + '</span></li>';
+      }).join('');
+    }
+    function hapusLog() { logAkses = []; renderLog(); }
+
+    function isiPasswordDefault() {
+      var p = document.getElementById('inp-pass');
+      p.value = '123';
+      document.getElementById('login-err').textContent = '';
+    }
+
+    function masukApp() {
+      var nipEl = document.getElementById('inp-nip');
+      var passEl = document.getElementById('inp-pass');
+      var err = document.getElementById('login-err');
+      var nip = (nipEl && nipEl.value ? nipEl.value : '').trim();
+      var pass = (passEl && passEl.value ? passEl.value : '').replace(/\s+/g, '');
+
+      if (!nip) {
+        err.textContent = 'NIP harus diisi dulu.';
+        if (nipEl) nipEl.focus();
+        return;
+      }
+      if (pass !== '123') {
+        err.textContent = 'Password salah (gunakan 123 atau klik "Isi 123").';
+        if (passEl) passEl.focus();
+        return;
+      }
+
+      err.textContent = '';
+      nipAktif = nip;
+      document.getElementById('lbl-nip').textContent = 'NIP: ' + nip;
+      document.getElementById('login-box').style.display = 'none';
+      document.getElementById('main-app').style.display = 'flex';
+      muatDataPresensiDariStorage();
+      updateLinkDanRekap();
+      catatAkses('Login ke Super App');
+      resetGameAktif();
+      ensurePdfLibs();
+    }
+
+    function keluarApp() {
+      stopSemuaGame();
+      catatAkses('Keluar dari Super App');
+      nipAktif = '';
+      document.getElementById('main-app').style.display = 'none';
+      document.getElementById('login-box').style.display = 'flex';
+    }
+
+    function bukaTool(tool, btn) {
+      if (tool !== 'game') stopSemuaGame();
+      document.querySelectorAll('.tool-box').forEach(function (b) { b.classList.remove('active'); });
+      document.querySelectorAll('.menu-btn').forEach(function (m) { m.classList.remove('active'); });
+      document.getElementById('tool-' + tool).classList.add('active');
+      if (btn) btn.classList.add('active');
+      if (tool === 'presensi') {
+        muatDataPresensiDariStorage();
+        updateLinkDanRekap();
+      }
+      catatAkses('Buka modul ' + tool);
+    }
+
+    function stopSemuaGame() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      if (padelRafId) { cancelAnimationFrame(padelRafId); padelRafId = null; }
+      gameSedangJalan = false;
+    }
+
+    function ubahLawanPadel(val) {
+      padelModeLawan = val;
+      if (modeGameAktif === 'padel') resetGameAktif();
+    }
+
+    function pilihModeGame(mode, btn) {
+      stopSemuaGame();
+      modeGameAktif = mode;
+      document.querySelectorAll('.mode-tab-btn').forEach(function (t) { t.classList.remove('active'); });
+      if (btn) btn.classList.add('active');
+      resetGameAktif();
+    }
+
+    function resetGameAktif() {
+      stopSemuaGame();
+      sisaWaktu = 30;
+      document.getElementById('mg-board').innerHTML = '';
+      document.getElementById('mg-status-msg').textContent = '';
+      var sb = document.getElementById('mg-start-btn');
+      sb.style.display = 'inline-flex';
+      sb.textContent = 'Mulai Game (Start)';
+
+      var labelMap = {
+        memory: 'HISTORI SESI (MEMORY)', kuis: 'HISTORI SESI (KUIS)',
+        hitung: 'HISTORI SESI (HITUNG CEPAT)', padel: 'HISTORI PERTANDINGAN (PADEL 2P)'
+      };
+      document.getElementById('mg-history-title').textContent = labelMap[modeGameAktif];
+
+      if (modeGameAktif === 'memory') {
+        memMatchedCount = 0; memFlipped = [];
+        document.getElementById('mg-icon').textContent = '🧠';
+        document.getElementById('mg-judul').textContent = 'Tantangan Memory Card';
+        document.getElementById('mg-sub').textContent = 'Pasangkan 6 kartu emoji dalam waktu 30 detik!';
+        document.getElementById('mg-stat-kiri').innerHTML = 'Waktu: <strong id="mg-timer">30</strong>s';
+        document.getElementById('mg-stat-kanan').innerHTML = 'Pasangan: <strong id="mg-pasangan">0 / 6</strong>';
+      } else if (modeGameAktif === 'kuis') {
+        kuisIdx = 0; kuisSkor = 0;
+        document.getElementById('mg-icon').textContent = '❓';
+        document.getElementById('mg-judul').textContent = 'Tantangan Kuis Cepat';
+        document.getElementById('mg-sub').textContent = 'Jawab pertanyaan sebanyak mungkin dalam waktu 30 detik!';
+        document.getElementById('mg-stat-kiri').innerHTML = 'Waktu: <strong id="mg-timer">30</strong>s';
+        document.getElementById('mg-stat-kanan').innerHTML = 'Skor: <strong id="mg-pasangan">0</strong>';
+      } else if (modeGameAktif === 'hitung') {
+        hcSkor = 0;
+        document.getElementById('mg-icon').textContent = '🔢';
+        document.getElementById('mg-judul').textContent = 'Tantangan Hitung Cepat';
+        document.getElementById('mg-sub').textContent = 'Selesaikan soal penjumlahan dalam 30 detik!';
+        document.getElementById('mg-stat-kiri').innerHTML = 'Waktu: <strong id="mg-timer">30</strong>s';
+        document.getElementById('mg-stat-kanan').innerHTML = 'Benar: <strong id="mg-pasangan">0</strong>';
+      } else {
+        document.getElementById('mg-icon').textContent = '🎾';
+        document.getElementById('mg-judul').textContent = 'Padel Court — 2P / Bot Presisi';
+        document.getElementById('mg-sub').textContent = 'P1: W A S D + Spasi Smash • P2: Panah + Enter (Target 7 poin).';
+        document.getElementById('mg-stat-kiri').innerHTML = 'Skor P1 vs P2: <strong id="mg-padel-skor">0 - 0</strong>';
+        document.getElementById('mg-stat-kanan').innerHTML = 'Reli: <strong id="mg-pasangan">0 pukulan</strong>';
+        siapkanArenaPadel();
+      }
+      renderHistoriGame();
+    }
+
+    function hapusHistoriGame() { historiGame[modeGameAktif] = []; renderHistoriGame(); }
+
+    function tambahHistoriGame(ringkasan, namaCustom) {
+      var nama = namaCustom || (document.getElementById('mg-nama').value || 'Player 1').trim() || 'Player 1';
+      historiGame[modeGameAktif].unshift({ nama: nama, ringkasan: ringkasan, waktu: waktuSekarang() });
+      renderHistoriGame();
+    }
+
+    function renderHistoriGame() {
+      var ul = document.getElementById('mg-history-list');
+      var arr = historiGame[modeGameAktif] || [];
+      if (!arr.length) { ul.innerHTML = '<li><span style="color:#94a3b8;font-style:italic;">Belum ada riwayat permainan.</span></li>'; return; }
+      ul.innerHTML = arr.map(function (item) {
+        return '<li><span><strong>' + item.nama + '</strong> — ' + item.ringkasan + '</span><span style="color:#94a3b8;font-size:11px;">' + item.waktu + '</span></li>';
+      }).join('');
+    }
+
+    function mulaiGameAktif() {
+      stopSemuaGame();
+      gameSedangJalan = true;
+      document.getElementById('mg-start-btn').style.display = 'none';
+      document.getElementById('mg-status-msg').textContent = '';
+
+      if (modeGameAktif === 'padel') { mulaiPadelMatch(); return; }
+
+      sisaWaktu = 30;
+      if (document.getElementById('mg-timer')) document.getElementById('mg-timer').textContent = '30';
+      if (modeGameAktif === 'memory') initMemoryBoard();
+      else if (modeGameAktif === 'kuis') { kuisIdx = 0; kuisSkor = 0; renderSoalKuis(); }
+      else { hcSkor = 0; renderSoalHitung(); }
+
+      timerInterval = setInterval(function () {
+        sisaWaktu -= 1;
+        var tEl = document.getElementById('mg-timer');
+        if (tEl) tEl.textContent = String(Math.max(0, sisaWaktu));
+        if (sisaWaktu <= 0) { stopSemuaGame(); selesaiGame('Waktu habis'); }
+      }, 1000);
+    }
+
+    function selesaiGame(alasan) {
+      var msgEl = document.getElementById('mg-status-msg');
+      var sb = document.getElementById('mg-start-btn');
+      sb.style.display = 'inline-flex'; sb.textContent = 'Main Lagi';
+      if (modeGameAktif === 'memory') {
+        var r1 = alasan + ' • Pasangan: ' + memMatchedCount + '/6 (sisa ' + Math.max(0, sisaWaktu) + 's)';
+        msgEl.textContent = r1; tambahHistoriGame(r1); catatAkses('Memory: ' + memMatchedCount + '/6');
+      } else if (modeGameAktif === 'kuis') {
+        var r2 = alasan + ' • Skor Kuis: ' + kuisSkor;
+        msgEl.textContent = r2; tambahHistoriGame(r2); catatAkses('Kuis: ' + kuisSkor);
+      } else {
+        var r3 = alasan + ' • Jawaban Benar: ' + hcSkor;
+        msgEl.textContent = r3; tambahHistoriGame(r3); catatAkses('Hitung Cepat: ' + hcSkor);
+      }
+    }
+
+    function siapkanArenaPadel() {
+      var p1Name = (document.getElementById('mg-nama').value || 'Player 1').trim() || 'Player 1';
+      var p2Name = padelModeLawan === 'bot' ? 'Bot Presisi' : ((document.getElementById('mg-nama-p2').value || 'Player 2').trim() || 'Player 2');
+      var p2Ctrl = padelModeLawan === 'bot'
+        ? '<span><strong>P2 (' + p2Name + '):</strong> AI Otomatis</span>'
+        : '<span><strong>P2 (' + p2Name + '):</strong> <span class="kbd-tag">↑ ↓ ← →</span> Gerak • <span class="kbd-tag">Enter</span> Smash</span>';
+      document.getElementById('mg-board').innerHTML =
+        '<div class="padel-wrap"><canvas id="padel-canvas" width="780" height="420"></canvas><div class="padel-controls-bar">' +
+        '<span><strong>P1 (' + p1Name + '):</strong> <span class="kbd-tag">W A S D</span> Gerak • <span class="kbd-tag">Spasi</span> Smash</span><span>|</span>' + p2Ctrl +
+        '</div></div>';
+      initPadelState(); gambarLapanganPadel();
+    }
+
+    function initPadelState() {
+      var W = 780, H = 420;
+      padelState = {
+        w: W, h: H, wallPad: 14, netX: W / 2, score1: 0, score2: 0, rally: 0, maxRally: 0, servePause: 0,
+        p1: { x: 75, y: H / 2, vy: 0, vx: 0, r: 16, speed: 340, swingTimer: 0, cooldown: 0 },
+        p2: { x: W - 75, y: H / 2, vy: 0, vx: 0, r: 16, speed: 340, swingTimer: 0, cooldown: 0 },
+        ball: { x: W / 2, y: H / 2, vx: 0, vy: 0, r: 7, spin: 0, trail: [] }
+      };
+      resetBolaPadel(1); updateHudPadel();
+    }
+
+    function resetBolaPadel(dir) {
+      var s = padelState; s.rally = 0; s.servePause = 0.65;
+      s.ball.x = s.netX + (dir === 1 ? -140 : 140);
+      s.ball.y = s.h / 2 + (Math.random() * 80 - 40);
+      var angle = Math.random() * 0.44 - 0.22;
+      s.ball.vx = Math.cos(angle) * 370 * dir; s.ball.vy = Math.sin(angle) * 370;
+      s.ball.spin = 0; s.ball.trail = []; updateHudPadel();
+    }
+
+    function updateHudPadel() {
+      var s = padelState; if (!s) return;
+      if (document.getElementById('mg-padel-skor')) document.getElementById('mg-padel-skor').textContent = s.score1 + ' - ' + s.score2;
+      if (document.getElementById('mg-pasangan')) document.getElementById('mg-pasangan').textContent = s.rally + ' pukulan';
+    }
+
+    function mulaiPadelMatch() {
+      siapkanArenaPadel(); var lastTime = performance.now();
+      function loop(now) {
+        if (!gameSedangJalan || modeGameAktif !== 'padel') return;
+        var dt = Math.min(0.033, (now - lastTime) / 1000); lastTime = now;
+        updatePadelPhysics(dt); gambarLapanganPadel();
+        padelRafId = requestAnimationFrame(loop);
+      }
+      padelRafId = requestAnimationFrame(loop);
+    }
+
+    function updatePadelPhysics(dt) {
+      var s = padelState, pad = s.wallPad, p1vx = 0, p1vy = 0;
+      if (padelKeys['KeyW']) p1vy -= 1; if (padelKeys['KeyS']) p1vy += 1;
+      if (padelKeys['KeyA']) p1vx -= 1; if (padelKeys['KeyD']) p1vx += 1;
+      if (p1vx && p1vy) { p1vx *= 0.7071; p1vy *= 0.7071; }
+      s.p1.vx = p1vx * s.p1.speed; s.p1.vy = p1vy * s.p1.speed;
+      s.p1.x = Math.max(pad + s.p1.r + 4, Math.min(s.netX - s.p1.r - 12, s.p1.x + s.p1.vx * dt));
+      s.p1.y = Math.max(pad + s.p1.r + 4, Math.min(s.h - pad - s.p1.r - 4, s.p1.y + s.p1.vy * dt));
+      if (s.p1.cooldown > 0) s.p1.cooldown = Math.max(0, s.p1.cooldown - dt);
+      if (s.p1.swingTimer > 0) s.p1.swingTimer = Math.max(0, s.p1.swingTimer - dt);
+      if (padelKeys['Space'] && s.p1.cooldown === 0) { s.p1.swingTimer = 0.16; s.p1.cooldown = 0.34; }
+
+      var p2vx = 0, p2vy = 0;
+      if (padelModeLawan === 'bot') {
+        var ty = s.ball.vx > 0 ? s.ball.y : s.h / 2;
+        var tx = s.ball.vx > 0 ? Math.max(s.netX + 65, Math.min(s.w - 55, s.ball.x + 25)) : s.w - 85;
+        if (Math.abs(ty - s.p2.y) > 4) p2vy = ty > s.p2.y ? 0.92 : -0.92;
+        if (Math.abs(tx - s.p2.x) > 6) p2vx = tx > s.p2.x ? 0.85 : -0.85;
+        if (Math.hypot(s.ball.x - s.p2.x, s.ball.y - s.p2.y) < 48 && s.p2.cooldown === 0) { s.p2.swingTimer = 0.16; s.p2.cooldown = 0.36; }
+      } else {
+        if (padelKeys['ArrowUp']) p2vy -= 1; if (padelKeys['ArrowDown']) p2vy += 1;
+        if (padelKeys['ArrowLeft']) p2vx -= 1; if (padelKeys['ArrowRight']) p2vx += 1;
+        if (p2vx && p2vy) { p2vx *= 0.7071; p2vy *= 0.7071; }
+        if ((padelKeys['Enter'] || padelKeys['NumpadEnter']) && s.p2.cooldown === 0) { s.p2.swingTimer = 0.16; s.p2.cooldown = 0.34; }
+      }
+      s.p2.vx = p2vx * s.p2.speed; s.p2.vy = p2vy * s.p2.speed;
+      s.p2.x = Math.max(s.netX + s.p2.r + 12, Math.min(s.w - pad - s.p2.r - 4, s.p2.x + s.p2.vx * dt));
+      s.p2.y = Math.max(pad + s.p2.r + 4, Math.min(s.h - pad - s.p2.r - 4, s.p2.y + s.p2.vy * dt));
+      if (s.p2.cooldown > 0) s.p2.cooldown = Math.max(0, s.p2.cooldown - dt);
+      if (s.p2.swingTimer > 0) s.p2.swingTimer = Math.max(0, s.p2.swingTimer - dt);
+
+      if (s.servePause > 0) { s.servePause = Math.max(0, s.servePause - dt); return; }
+
+      var steps = 4, subDt = dt / steps, b = s.ball;
+      for (var step = 0; step < steps; step++) {
+        b.vy += b.spin * 180 * subDt; b.x += b.vx * subDt; b.y += b.vy * subDt;
+        if (b.y - b.r <= pad) { b.y = pad + b.r; b.vy = Math.abs(b.vy) * 0.96; b.spin *= 0.6; }
+        else if (b.y + b.r >= s.h - pad) { b.y = s.h - pad - b.r; b.vy = -Math.abs(b.vy) * 0.96; b.spin *= 0.6; }
+        cekPukulanRaket(s.p1, 1); cekPukulanRaket(s.p2, -1);
+        if (b.x - b.r <= pad) { s.score2 += 1; updateHudPadel(); if (cekPemenangPadel()) return; resetBolaPadel(-1); return; }
+        else if (b.x + b.r >= s.w - pad) { s.score1 += 1; updateHudPadel(); if (cekPemenangPadel()) return; resetBolaPadel(1); return; }
+      }
+      b.trail.push({ x: b.x, y: b.y }); if (b.trail.length > 10) b.trail.shift();
+    }
+
+    function cekPukulanRaket(player, targetDirX) {
+      var s = padelState, b = s.ball, hitRadius = player.swingTimer > 0 ? player.r + b.r + 14 : player.r + b.r + 3;
+      var dx = b.x - player.x, dy = b.y - player.y, dist = Math.hypot(dx, dy);
+      if (dist <= hitRadius) {
+        var nx = dist > 0.001 ? dx / dist : targetDirX, ny = dist > 0.001 ? dy / dist : 0;
+        b.x = player.x + nx * (hitRadius + 2); b.y = player.y + ny * (hitRadius + 2);
+        var isSmash = player.swingTimer > 0, currSpeed = Math.hypot(b.vx, b.vy);
+        var newSpeed = isSmash ? Math.min(760, Math.max(540, currSpeed * 1.18)) : Math.min(640, Math.max(400, currSpeed * 1.04));
+        var offsetNorm = Math.max(-1, Math.min(1, dy / (player.r + 12)));
+        var aimAngle = Math.max(-0.95, Math.min(0.95, offsetNorm * 0.72 + (player.vy / player.speed) * 0.25));
+        b.vx = Math.cos(aimAngle) * newSpeed * targetDirX; b.vy = Math.sin(aimAngle) * newSpeed;
+        b.spin = (player.vy / player.speed) * (isSmash ? 1.4 : 0.7);
+        s.rally += 1; if (s.rally > s.maxRally) s.maxRally = s.rally; updateHudPadel();
+      }
+    }
+
+    function cekPemenangPadel() {
+      var s = padelState;
+      if (s.score1 >= padelTargetPoin || s.score2 >= padelTargetPoin) {
+        stopSemuaGame();
+        var p1Name = (document.getElementById('mg-nama').value || 'Player 1').trim() || 'Player 1';
+        var p2Name = padelModeLawan === 'bot' ? 'Bot Presisi' : ((document.getElementById('mg-nama-p2').value || 'Player 2').trim() || 'Player 2');
+        var pemenang = s.score1 > s.score2 ? p1Name : p2Name;
+        var ringkasan = pemenang + ' menang (' + s.score1 + ' - ' + s.score2 + ') • Reli terpanjang: ' + s.maxRally;
+        document.getElementById('mg-status-msg').textContent = ringkasan;
+        var sb = document.getElementById('mg-start-btn'); sb.style.display = 'inline-flex'; sb.textContent = 'Main Lagi';
+        tambahHistoriGame(ringkasan, p1Name + ' vs ' + p2Name); catatAkses('Padel 2P: ' + ringkasan);
+        return true;
+      }
+      return false;
+    }
+
+    function gambarLapanganPadel() {
+      var canvas = document.getElementById('padel-canvas'); if (!canvas || !padelState) return;
+      var ctx = canvas.getContext('2d'), s = padelState, W = s.w, H = s.h, pad = s.wallPad;
+      ctx.fillStyle = '#0c4a6e'; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4; ctx.strokeRect(pad, pad, W - pad * 2, H - pad * 2);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'; ctx.lineWidth = 2;
+      var srvLeft = pad + 125, srvRight = W - pad - 125;
+      ctx.beginPath(); ctx.moveTo(srvLeft, pad); ctx.lineTo(srvLeft, H - pad); ctx.moveTo(srvRight, pad); ctx.lineTo(srvRight, H - pad);
+      ctx.moveTo(srvLeft, H / 2); ctx.lineTo(srvRight, H / 2); ctx.stroke();
+      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 3; ctx.setLineDash([7, 5]);
+      ctx.beginPath(); ctx.moveTo(s.netX, pad); ctx.lineTo(s.netX, H - pad); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)'; ctx.font = 'bold 54px Arial'; ctx.textAlign = 'center';
+      ctx.fillText(String(s.score1), s.netX - 90, H / 2 + 18); ctx.fillText(String(s.score2), s.netX + 90, H / 2 + 18);
+      for (var t = 0; t < s.ball.trail.length; t++) {
+        var tr = s.ball.trail[t], alpha = ((t + 1) / s.ball.trail.length) * 0.35;
+        ctx.fillStyle = 'rgba(250, 204, 21, ' + alpha + ')'; ctx.beginPath(); ctx.arc(tr.x, tr.y, s.ball.r * 0.85, 0, Math.PI * 2); ctx.fill();
+      }
+      gambarPemainPadel(ctx, s.p1, '#3b82f6', '#93c5fd', 'P1');
+      gambarPemainPadel(ctx, s.p2, '#f97316', '#fdba74', 'P2');
+      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(s.ball.x, s.ball.y, s.ball.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+
+    function gambarPemainPadel(ctx, p, fillCol, ringCol, label) {
+      if (p.swingTimer > 0) { ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 11, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.fillStyle = fillCol; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = ringCol; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px Arial'; ctx.textAlign = 'center'; ctx.fillText(label, p.x, p.y + 3.5);
+    }
+
+    function initMemoryBoard() {
+      var deck = emojiPairs.concat(emojiPairs);
+      for (var i = deck.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var tmp = deck[i]; deck[i] = deck[j]; deck[j] = tmp; }
+      memCards = deck.map(function (em, idx) { return { id: idx, emoji: em, revealed: false, matched: false }; });
+      memFlipped = []; memMatchedCount = 0;
+      document.getElementById('mg-pasangan').textContent = '0 / 6'; renderMemoryBoard();
+    }
+
+    function renderMemoryBoard() {
+      var grid = document.createElement('div');
+      grid.className = 'memory-grid';
+      memCards.forEach(function (c, idx) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'mem-card' + (c.matched ? ' matched' : (c.revealed ? ' revealed' : ''));
+        b.textContent = (c.revealed || c.matched) ? c.emoji : '❓';
+        b.addEventListener('click', function () {
+          if (!gameSedangJalan || c.revealed || c.matched || memFlipped.length >= 2) return;
+          c.revealed = true; memFlipped.push(idx); renderMemoryBoard();
+          if (memFlipped.length === 2) {
+            var f = memCards[memFlipped[0]], s = memCards[memFlipped[1]];
+            if (f.emoji === s.emoji) {
+              f.matched = true; s.matched = true; memMatchedCount += 1; memFlipped = [];
+              document.getElementById('mg-pasangan').textContent = memMatchedCount + ' / 6'; renderMemoryBoard();
+              if (memMatchedCount === 6) { stopSemuaGame(); selesaiGame('Menang! Semua 6 pasangan ketemu'); }
+            } else {
+              setTimeout(function () { f.revealed = false; s.revealed = false; memFlipped = []; renderMemoryBoard(); }, 550);
+            }
+          }
+        });
+        grid.appendChild(b);
+      });
+      var board = document.getElementById('mg-board');
+      board.innerHTML = ''; board.appendChild(grid);
+    }
+
+    function renderSoalKuis() {
+      var soal = bankKuis[kuisIdx % bankKuis.length];
+      document.getElementById('mg-pasangan').textContent = String(kuisSkor);
+      var board = document.getElementById('mg-board');
+      board.innerHTML = '<div style="font-size:14px;font-weight:700;margin-top:8px;">' + soal.q + '</div>';
+      var wrap = document.createElement('div'); wrap.className = 'quiz-opts';
+      soal.opts.forEach(function (o, idx) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sec'; b.textContent = o;
+        b.addEventListener('click', function () {
+          if (!gameSedangJalan) return;
+          if (idx === soal.ans) { kuisSkor += 10; document.getElementById('mg-status-msg').textContent = 'Benar! +10 poin'; }
+          else { document.getElementById('mg-status-msg').textContent = 'Kurang tepat, coba soal berikutnya.'; }
+          kuisIdx += 1; renderSoalKuis();
+        });
+        wrap.appendChild(b);
+      });
+      board.appendChild(wrap);
+    }
+
+    function renderSoalHitung() {
+      var a = Math.floor(Math.random() * 12) + 2, b = Math.floor(Math.random() * 12) + 2;
+      hcJawaban = a + b;
+      document.getElementById('mg-pasangan').textContent = String(hcSkor);
+      var board = document.getElementById('mg-board');
+      board.innerHTML = '<div style="font-size:18px;font-weight:700;margin-top:8px;">' + a + ' + ' + b + ' = ?</div>';
+      var row = document.createElement('div'); row.className = 'row'; row.style.justifyContent = 'center'; row.style.marginTop = '12px';
+      var inp = document.createElement('input'); inp.type = 'number'; inp.className = 'inline-input'; inp.style.width = '120px'; inp.placeholder = 'Jawaban';
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn'; btn.textContent = 'Kirim';
+      function cek() {
+        if (!gameSedangJalan) return;
+        if (Number(inp.value) === hcJawaban) { hcSkor += 1; document.getElementById('mg-status-msg').textContent = 'Tepat! Total benar: ' + hcSkor; renderSoalHitung(); }
+        else { document.getElementById('mg-status-msg').textContent = 'Belum tepat, coba lagi!'; }
+      }
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') cek(); });
+      btn.addEventListener('click', cek);
+      row.appendChild(inp); row.appendChild(btn); board.appendChild(row);
+      inp.focus();
+    }
+
+    function bukaPdfSub(m, btn) {
+      document.querySelectorAll('.pdf-mode').forEach(function (el) { el.classList.remove('active'); });
+      document.querySelectorAll('.pdf-subtab').forEach(function (el) { el.classList.remove('active'); });
+      document.getElementById('pdf-mode-' + m).classList.add('active');
+      if (btn) btn.classList.add('active');
+      if (m !== 'info') ensurePdfLibs();
+    }
+
+    function pilihFileKompres(inp) {
+      var f = inp.files && inp.files[0];
+      fileKompresTerpilih = f || null;
+      document.getElementById('pdf-selected-name').textContent = f ? f.name + ' (' + (f.size / 1024).toFixed(1) + ' KB)' : '';
+    }
+
+    function pilihTarget(t, card) {
+      targetKompresi = t;
+      document.querySelectorAll('.target-card').forEach(function (c) { c.classList.remove('active'); });
+      if (card) card.classList.add('active');
+    }
+
+    async function renderKePdfDenganKualitas(arrayBuffer, quality, scale) {
+      var pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      var outPdf = await PDFLib.PDFDocument.create(); var total = pdfDoc.numPages;
+      for (var p = 1; p <= total; p++) {
+        var page = await pdfDoc.getPage(p), vp = page.getViewport({ scale: scale });
+        var canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+        canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        var dataUrl = canvas.toDataURL('image/jpeg', quality), bin = atob(dataUrl.split(',')[1]), bytes = new Uint8Array(bin.length);
+        for (var b = 0; b < bin.length; b++) bytes[b] = bin.charCodeAt(b);
+        var img = await outPdf.embedJpg(bytes), pg = outPdf.addPage([vp.width, vp.height]);
+        pg.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
+      }
+      return { bytes: await outPdf.save(), pages: total };
+    }
+
+    async function prosesKompres() {
+      var statusEl = document.getElementById('pdf-kompres-status'), outEl = document.getElementById('pdf-kompres-out');
+      var dlRow = document.getElementById('pdf-dl-row'), dlBtn = document.getElementById('pdf-dl-btn');
+      if (!fileKompresTerpilih) { statusEl.textContent = 'Klik area di atas untuk memilih file PDF dulu.'; return; }
+      statusEl.textContent = 'Memeriksa library PDF...';
+      var ok = await ensurePdfLibs();
+      if (!ok) { statusEl.textContent = 'Library PDF membutuhkan koneksi internet untuk dimuat.'; return; }
+      dlRow.style.display = 'none'; statusEl.textContent = 'Sedang memproses kompresi (' + targetKompresi + ')...';
+      try {
+        var buf = await fileKompresTerpilih.arrayBuffer(), hasil;
+        if (targetKompresi === 'ringan') hasil = await renderKePdfDenganKualitas(buf, 0.85, 1.35);
+        else if (targetKompresi === 'sedang') hasil = await renderKePdfDenganKualitas(buf, 0.65, 1.15);
+        else {
+          var kandidat = [{ q: 0.52, s: 1.0 }, { q: 0.38, s: 0.85 }, { q: 0.28, s: 0.72 }];
+          hasil = await renderKePdfDenganKualitas(buf, kandidat[0].q, kandidat[0].s);
+          for (var k = 1; k < kandidat.length; k++) { if (hasil.bytes.length <= 920 * 1024) break; hasil = await renderKePdfDenganKualitas(buf, kandidat[k].q, kandidat[k].s); }
+        }
+        var blob = new Blob([hasil.bytes], { type: 'application/pdf' }), url = URL.createObjectURL(blob);
+        var awalKb = (fileKompresTerpilih.size / 1024).toFixed(1), akhirKb = (blob.size / 1024).toFixed(1);
+        dlBtn.href = url; dlBtn.download = 'kompres-' + fileKompresTerpilih.name; dlRow.style.display = 'flex';
+        statusEl.textContent = 'Kompresi selesai.';
+        outEl.textContent = 'File        : ' + fileKompresTerpilih.name + '\nTarget      : ' + targetKompresi + '\nHalaman     : ' + hasil.pages + '\nUkuran awal : ' + awalKb + ' KB\nUkuran hasil: ' + akhirKb + ' KB';
+        catatAkses('Kompres PDF (' + targetKompresi + '): ' + awalKb + ' KB -> ' + akhirKb + ' KB');
+      } catch (e) { statusEl.textContent = 'Gagal memproses PDF: ' + (e && e.message ? e.message : 'kendala teknis'); }
+    }
+
+    function renderGabungList() {
+      var ul = document.getElementById('pdf-merge-list'); ul.innerHTML = '';
+      mergeFiles.forEach(function (f, i) {
+        var li = document.createElement('li');
+        li.innerHTML = '<span>' + (i + 1) + '. ' + f.name + '</span>';
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'sm-btn'; b.textContent = 'Hapus';
+        b.addEventListener('click', function () { mergeFiles.splice(i, 1); renderGabungList(); });
+        li.appendChild(b); ul.appendChild(li);
+      });
+    }
+
+    function tambahGabung(inp) {
+      var list = inp.files || [];
+      for (var i = 0; i < list.length; i++) mergeFiles.push(list[i]);
+      renderGabungList(); inp.value = '';
+    }
+
+    async function prosesGabung() {
+      var out = document.getElementById('pdf-merge-out');
+      if (mergeFiles.length < 2) { out.textContent = 'Pilih minimal 2 file PDF dulu.'; return; }
+      var ok = await ensurePdfLibs();
+      if (!ok) { out.textContent = 'Library PDF belum termuat (cek koneksi internet).'; return; }
+      try {
+        var merged = await PDFLib.PDFDocument.create();
+        for (var i = 0; i < mergeFiles.length; i++) {
+          var doc = await PDFLib.PDFDocument.load(await mergeFiles[i].arrayBuffer());
+          var pages = await merged.copyPages(doc, doc.getPageIndices());
+          for (var p = 0; p < pages.length; p++) merged.addPage(pages[p]);
+        }
+        var blob = new Blob([await merged.save()], { type: 'application/pdf' }), url = URL.createObjectURL(blob);
+        out.innerHTML = 'Berhasil menggabungkan ' + mergeFiles.length + ' file (' + (blob.size / 1024).toFixed(1) + ' KB). <a href="' + url + '" download="gabungan.pdf" style="color:#67e8f9;">Unduh gabungan.pdf</a>';
+        catatAkses('Gabung ' + mergeFiles.length + ' file PDF');
+      } catch (e) { out.textContent = 'Gagal menggabungkan PDF.'; }
+    }
+
+    function parseHalaman(str, maxPage) {
+      var idxSet = {};
+      str.split(',').forEach(function (raw) {
+        var token = raw.trim(); if (!token) return;
+        if (token.indexOf('-') > -1) {
+          var bounds = token.split('-'), a = parseInt(bounds[0], 10), b = parseInt(bounds[1], 10);
+          if (!isNaN(a) && !isNaN(b)) { for (var n = Math.min(a, b); n <= Math.max(a, b); n++) { if (n >= 1 && n <= maxPage) idxSet[n - 1] = true; } }
+        } else {
+          var s = parseInt(token, 10); if (!isNaN(s) && s >= 1 && s <= maxPage) idxSet[s - 1] = true;
+        }
+      });
+      return Object.keys(idxSet).map(function (k) { return parseInt(k, 10); }).sort(function (x, y) { return x - y; });
+    }
+
+    async function prosesPisah() {
+      var file = document.getElementById('pdf-split-input').files && document.getElementById('pdf-split-input').files[0];
+      var rangeStr = document.getElementById('pdf-split-pages').value.trim(), out = document.getElementById('pdf-split-out');
+      if (!file || !rangeStr) { out.textContent = 'Pilih file PDF dan isi rentang halaman.'; return; }
+      var ok = await ensurePdfLibs();
+      if (!ok) { out.textContent = 'Library PDF belum termuat (cek koneksi internet).'; return; }
+      try {
+        var src = await PDFLib.PDFDocument.load(await file.arrayBuffer()), indices = parseHalaman(rangeStr, src.getPageCount());
+        if (!indices.length) { out.textContent = 'Rentang halaman tidak valid (total halaman: ' + src.getPageCount() + ').'; return; }
+        var dst = await PDFLib.PDFDocument.create(), copied = await dst.copyPages(src, indices);
+        for (var i = 0; i < copied.length; i++) dst.addPage(copied[i]);
+        var blob = new Blob([await dst.save()], { type: 'application/pdf' }), url = URL.createObjectURL(blob);
+        out.innerHTML = 'Berhasil mengambil ' + indices.length + ' halaman. <a href="' + url + '" download="halaman-terpilih.pdf" style="color:#67e8f9;">Unduh halaman-terpilih.pdf</a>';
+        catatAkses('Pisah PDF (' + rangeStr + ')');
+      } catch (e) { out.textContent = 'Gagal memisahkan halaman PDF.'; }
+    }
+
+    function renderPresensi() {
+      var tbody = document.getElementById('peserta-list');
+      tbody.innerHTML = '';
+      if (!dataPeserta.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:14px;">Belum ada peserta yang mengisi lewat link user.</td></tr>';
+      } else {
+        dataPeserta.forEach(function (p, i) {
+          var tr = document.createElement('tr');
+          var sigCellHtml = p.signature
+            ? '<img src="' + p.signature + '" alt="TTD ' + p.nama + '" class="sig-thumb" />'
+            : '<span style="color:#94a3b8;font-size:11px;">-</span>';
+          tr.innerHTML =
+            '<td>' + (i + 1) + '</td>' +
+            '<td><strong>' + p.nama + '</strong></td>' +
+            '<td>' + (p.unit || '-') + '</td>' +
+            '<td><span class="status-badge">' + p.status + '</span></td>' +
+            '<td>' + sigCellHtml + '</td>' +
+            '<td style="color:#475569;font-size:11px;">' + (p.waktu || '-') + '</td>' +
+            '<td></td>';
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'digika-del-btn';
+          b.textContent = 'Hapus';
+          b.addEventListener('click', function () {
+            dataPeserta.splice(i, 1);
+            simpanDataPresensiKeStorage();
+            renderPresensi();
+          });
+          tr.lastChild.appendChild(b);
+          tbody.appendChild(tr);
+        });
+      }
+
+      var topik = document.getElementById('rapat-topik').value.trim() || 'Rapat Koordinasi';
+      var tgl = document.getElementById('rapat-tanggal').value;
+      var barisTgl = tgl ? ('Tanggal : ' + tgl + '\n') : '';
+
+      if (!dataPeserta.length) {
+        document.getElementById('presensi-out').textContent = 'Belum ada data presensi.';
+        return;
+      }
+      document.getElementById('presensi-out').textContent =
+        'Presensi: ' + topik + '\n' + barisTgl + 'Total   : ' + dataPeserta.length + ' peserta\n\n' +
+        dataPeserta.map(function (item, j) {
+          var ketTtd = item.signature ? ' [TTD OK]' : ' [Tanpa TTD]';
+          return (j + 1) + '. ' + item.nama + (item.unit ? ' (' + item.unit + ')' : '') + ' — ' + item.status + ketTtd;
+        }).join('\n');
+    }
+
+    function resetPresensi() {
+      dataPeserta = [];
+      document.getElementById('rapat-topik').value = '';
+      document.getElementById('rapat-tanggal').value = '';
+      document.getElementById('presensi-info').textContent = 'Data presensi rapat direset.';
+      simpanDataPresensiKeStorage();
+      updateLinkDanRekap();
+    }
+
+    function cetakPresensi() {
+      if (!dataPeserta.length) {
+        document.getElementById('presensi-info').textContent = 'Belum ada peserta masuk untuk dicetak.';
+        return;
+      }
+      document.getElementById('presensi-info').textContent = 'Membuka dialog cetak / simpan PDF...';
+      catatAkses('Cetak daftar hadir (' + dataPeserta.length + ' peserta)');
+      window.print();
+    }
+
+    function salinPresensi() {
+      var txt = document.getElementById('presensi-out').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () {
+          document.getElementById('presensi-info').textContent = 'Rekap disalin ke clipboard.';
+          catatAkses('Salin rekap presensi');
+        });
+      }
+    }
+
+    window.addEventListener('storage', function (e) {
+      if (e.key === STORAGE_PESERTA_KEY || e.key === STORAGE_SESI_KEY) {
+        muatDataPresensiDariStorage();
+        updateLinkDanRekap();
+      }
+    });
+
+    if (presensiChannel) {
+      presensiChannel.onmessage = function (ev) {
+        if (ev && ev.data && ev.data.type === 'PRESENSI_UPDATED') {
+          muatDataPresensiDariStorage();
+          updateLinkDanRekap();
+        }
+      };
+    }
+
+    window.addEventListener('keydown', function (e) {
+      if (modeGameAktif === 'padel' && gameSedangJalan && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].indexOf(e.code) > -1) e.preventDefault();
+      padelKeys[e.code] = true;
+    });
+    window.addEventListener('keyup', function (e) { padelKeys[e.code] = false; });
+
+    document.getElementById('btn-login').addEventListener('click', masukApp);
+    document.getElementById('btn-logout').addEventListener('click', keluarApp);
+    document.getElementById('btn-fill-pass').addEventListener('click', isiPasswordDefault);
+    document.getElementById('inp-nip').addEventListener('keydown', function (e) { if (e.key === 'Enter') masukApp(); });
+    document.getElementById('inp-pass').addEventListener('keydown', function (e) { if (e.key === 'Enter') masukApp(); });
+
+    (function () {
+      try {
+        var loginBox = document.getElementById('login-box');
+        var mainApp = document.getElementById('main-app');
+        if (loginBox) loginBox.style.display = 'flex';
+        if (mainApp) mainApp.style.display = 'none';
+      } catch (e) {}
+
+      try {
+        muatDataPresensiDariStorage();
+        updateLinkDanRekap();
+        renderLog();
+        renderHistoriGame();
+      } catch (e) {
+        var errEl = document.getElementById('login-err');
+        if (errEl) errEl.textContent = 'Peringatan storage: ' + (e && e.message ? e.message : e);
+      }
+    })();
+  </script>
+</body>
+</html>
