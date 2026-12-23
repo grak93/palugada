@@ -88,7 +88,7 @@
       display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
       position: sticky; top: 0; z-index: 20;
     }
-    .right-hdr { display: flex; align-items: center; gap: 10px; }
+    .right-hdr { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .pill { background: rgba(34, 211, 238, 0.1); color: #67e8f9; border: 1px solid rgba(34, 211, 238, 0.3); padding: 5px 12px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0.4px; }
     .body-wrap { display: flex; flex: 1; }
     aside { width: 225px; background: var(--bg-elevated); backdrop-filter: blur(12px); border-right: 1px solid var(--border-subtle); padding: 14px 12px; display: flex; flex-direction: column; gap: 6px; }
@@ -271,6 +271,8 @@
       </div>
       <div class="right-hdr">
         <span class="pill" id="lbl-nip">NIP: -</span>
+        <button type="button" class="btn btn-sec" style="padding: 6px 12px; font-size: 12px;" id="btn-ganti-pass">Ganti Pass</button>
+        <button type="button" class="btn btn-sec" style="padding: 6px 12px; font-size: 12px;" id="btn-reset-pass">Reset Pass</button>
         <button type="button" class="btn btn-sec" style="padding: 6px 12px; font-size: 12px;" id="btn-logout">Keluar</button>
       </div>
     </header>
@@ -555,6 +557,48 @@
       '199505212025212057': { nama: 'MEISITA LORENSA, SM', pass: 'M3j!cF5dN8' }
     };
 
+    var DEFAULT_PASSWORD = 'pegawaitvri';
+    var STORAGE_PASS_KEY = 'superapp_user_pass_v1';
+
+    function getPassMap_() {
+      try {
+        var raw = localStorage.getItem(STORAGE_PASS_KEY);
+        var map = raw ? JSON.parse(raw) : {};
+        return (map && typeof map === 'object') ? map : {};
+      } catch (e) { return {}; }
+    }
+    function savePassMap_(map) {
+      try { localStorage.setItem(STORAGE_PASS_KEY, JSON.stringify(map)); } catch (e) {}
+    }
+    function getPasswordForNip_(nip) {
+      var map = getPassMap_();
+      return map[nip] || DEFAULT_PASSWORD;
+    }
+    function gantiPasswordAktif_() {
+      if (!nipAktif) return;
+      var passLama = prompt('Masukkan password saat ini:');
+      if (passLama === null) return;
+      if (passLama !== getPasswordForNip_(nipAktif)) { alert('Password saat ini salah.'); return; }
+      var passBaru = prompt('Masukkan password baru:');
+      if (passBaru === null) return;
+      passBaru = passBaru.trim();
+      if (!passBaru) { alert('Password baru tidak boleh kosong.'); return; }
+      var map = getPassMap_();
+      map[nipAktif] = passBaru;
+      savePassMap_(map);
+      catatAkses('Ganti password akun');
+      alert('Password berhasil diganti.');
+    }
+    function resetPasswordKeDefault_() {
+      if (!nipAktif) return;
+      if (!confirm('Reset password NIP ' + nipAktif + ' ke default (pegawaitvri)?')) return;
+      var map = getPassMap_();
+      delete map[nipAktif];
+      savePassMap_(map);
+      catatAkses('Reset password ke default');
+      alert('Password direset ke default: pegawaitvri');
+    }
+
     var DASHBOARD_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbztkTNRCNmpHg1hLSJDDKBY3mdPhyVaZUy4nI3Ofh9EM3pnOQMkl-AbMtzskmXmTl5E/exec';
 
     function muatUlangDashboard() {
@@ -695,13 +739,8 @@
 
     function gabungPesanChat(serverMsgs) {
       if (!Array.isArray(serverMsgs)) return false;
-      var seen = {};
-      var merged = [];
-      var adaBaru = false;
-      var lamaIds = {};
-      chatMessages.forEach(function (m) {
-        lamaIds[m.id || (m.nip + '|' + m.waktu + '|' + m.text)] = true;
-      });
+      var seen = {}, merged = [], adaBaru = false, lamaIds = {};
+      chatMessages.forEach(function (m) { lamaIds[m.id || (m.nip + '|' + m.waktu + '|' + m.text)] = true; });
       serverMsgs.concat(chatMessages).forEach(function (m) {
         var k = m.id || (m.nip + '|' + m.waktu + '|' + m.text);
         if (!seen[k]) {
@@ -723,19 +762,11 @@
         .then(function (res) {
           if (Date.now() < chatClearedUntil) return;
           if (res && res.ok && Array.isArray(res.messages)) {
-            if (!res.messages.length) {
-              chatMessages = [];
-              simpanChatKeStorage();
-              renderChatMessages();
-              return;
-            }
+            if (!res.messages.length) { chatMessages = []; simpanChatKeStorage(); renderChatMessages(); return; }
             var adaBaru = gabungPesanChat(res.messages);
             renderChatMessages();
             var drawer = document.getElementById('chat-drawer');
-            if (adaBaru && drawer && drawer.style.display !== 'flex') {
-              chatUnread += 1;
-              updateChatBadge();
-            }
+            if (adaBaru && drawer && drawer.style.display !== 'flex') { chatUnread += 1; updateChatBadge(); }
           }
         })
         .catch(function () {});
@@ -755,307 +786,121 @@
         return;
       }
       box.innerHTML = chatMessages.map(function (m) {
-        var isMe = m.nip === nipAktif;
-        var mediaHtml = '';
+        var isMe = m.nip === nipAktif, mediaHtml = '';
         if (m.attachment && (m.attachment.dataUrl || m.attachment.url)) {
-          var src = m.attachment.dataUrl || m.attachment.url;
-          var mime = m.attachment.mime || '';
-          var safeName = escapeHtml(m.attachment.name || 'lampiran');
-          if (m.attachment.url && !m.attachment.dataUrl) {
-            mediaHtml = '<a href="' + escapeHtml(m.attachment.url) + '" target="_blank" rel="noopener" class="chat-file-chip">📎 ' + safeName + '</a>';
-          } else if (mime.indexOf('image/') === 0) {
-            mediaHtml = '<img src="' + src + '" alt="' + safeName + '" class="chat-media-img" />';
-          } else if (mime.indexOf('video/') === 0) {
-            mediaHtml = '<video src="' + src + '" controls class="chat-media-vid"></video>';
-          } else if (mime.indexOf('audio/') === 0) {
-            mediaHtml = '<audio src="' + src + '" controls class="chat-media-aud"></audio>';
-          } else {
-            mediaHtml = '<a href="' + src + '" download="' + safeName + '" class="chat-file-chip">📄 ' + safeName + '</a>';
-          }
+          var src = m.attachment.dataUrl || m.attachment.url, mime = m.attachment.mime || '', safeName = escapeHtml(m.attachment.name || 'lampiran');
+          if (m.attachment.url && !m.attachment.dataUrl) mediaHtml = '<a href="' + escapeHtml(m.attachment.url) + '" target="_blank" rel="noopener" class="chat-file-chip">📎 ' + safeName + '</a>';
+          else if (mime.indexOf('image/') === 0) mediaHtml = '<img src="' + src + '" alt="' + safeName + '" class="chat-media-img" />';
+          else if (mime.indexOf('video/') === 0) mediaHtml = '<video src="' + src + '" controls class="chat-media-vid"></video>';
+          else if (mime.indexOf('audio/') === 0) mediaHtml = '<audio src="' + src + '" controls class="chat-media-aud"></audio>';
+          else mediaHtml = '<a href="' + src + '" download="' + safeName + '" class="chat-file-chip">📄 ' + safeName + '</a>';
         }
-        return '<div class="chat-msg ' + (isMe ? 'me' : 'peer') + '">' +
-          '<div class="chat-sender">' + escapeHtml(m.sender || m.nip) + '</div>' +
-          (m.text ? '<div>' + escapeHtml(m.text) + '</div>' : '') +
-          mediaHtml +
-          '<div class="chat-meta">' + escapeHtml(m.waktu || '') + '</div>' +
-        '</div>';
+        return '<div class="chat-msg ' + (isMe ? 'me' : 'peer') + '"><div class="chat-sender">' + escapeHtml(m.sender || m.nip) + '</div>' + (m.text ? '<div>' + escapeHtml(m.text) + '</div>' : '') + mediaHtml + '<div class="chat-meta">' + escapeHtml(m.waktu || '') + '</div></div>';
       }).join('');
       box.scrollTop = box.scrollHeight;
     }
 
     function setChatAttachment(fileOrObj) {
       chatPendingAttachment = fileOrObj || null;
-      var bar = document.getElementById('chat-attach-bar');
-      var lbl = document.getElementById('chat-attach-name');
+      var bar = document.getElementById('chat-attach-bar'), lbl = document.getElementById('chat-attach-name');
       if (!bar || !lbl) return;
       if (chatPendingAttachment) {
         var kb = Math.round((chatPendingAttachment.size || 0) / 1024);
         lbl.textContent = '📎 ' + chatPendingAttachment.name + (kb ? ' (' + kb + ' KB)' : '');
         bar.style.display = 'flex';
-      } else {
-        lbl.textContent = '';
-        bar.style.display = 'none';
-      }
+      } else { lbl.textContent = ''; bar.style.display = 'none'; }
     }
 
     function handleChatFile(file) {
       if (!file) return;
-      if (file.size > 2.5 * 1024 * 1024) {
-        document.getElementById('chat-status-lbl').textContent = 'Maks 2.5 MB untuk simpan lokal browser';
-        return;
-      }
+      if (file.size > 2.5 * 1024 * 1024) { document.getElementById('chat-status-lbl').textContent = 'Maks 2.5 MB untuk simpan lokal browser'; return; }
       var reader = new FileReader();
-      reader.onload = function () {
-        setChatAttachment({ name: file.name, mime: file.type || 'application/octet-stream', size: file.size, dataUrl: reader.result });
-      };
+      reader.onload = function () { setChatAttachment({ name: file.name, mime: file.type || 'application/octet-stream', size: file.size, dataUrl: reader.result }); };
       reader.readAsDataURL(file);
     }
 
     function kirimPesanChat() {
       if (!nipAktif) return;
-      var inp = document.getElementById('chat-text-input');
-      var text = (inp && inp.value ? inp.value : '').trim();
+      var inp = document.getElementById('chat-text-input'), text = (inp && inp.value ? inp.value : '').trim();
       if (!text && !chatPendingAttachment) return;
-
       var akun = ADMIN_USERS[nipAktif];
-      var msg = {
-        id: 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-        nip: nipAktif,
-        sender: akun ? akun.nama : ('NIP ' + nipAktif),
-        text: text,
-        attachment: chatPendingAttachment,
-        waktu: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
-      };
-      chatClearedUntil = 0;
-      chatMessages.push(msg);
-      simpanChatKeStorage();
-      renderChatMessages();
+      var msg = { id: 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), nip: nipAktif, sender: akun ? akun.nama : ('NIP ' + nipAktif), text: text, attachment: chatPendingAttachment, waktu: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) };
+      chatClearedUntil = 0; chatMessages.push(msg); simpanChatKeStorage(); renderChatMessages();
       if (chatChannel) chatChannel.postMessage({ type: 'CHAT_NEW', nip: nipAktif });
-
-      if (CHAT_API_URL) {
-        fetch(CHAT_API_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(msg)
-        }).catch(function () {});
-      }
-
-      inp.value = '';
-      setChatAttachment(null);
+      if (CHAT_API_URL) fetch(CHAT_API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(msg) }).catch(function () {});
+      inp.value = ''; setChatAttachment(null);
       document.getElementById('chat-status-lbl').textContent = CHAT_API_URL ? 'Terkirim • Sinkron tim aktif' : 'Terkirim • Drop foto, suara, video, atau file';
     }
 
     (function initChatWidget() {
-      var fab = document.getElementById('chat-fab');
-      var drawer = document.getElementById('chat-drawer');
-      var closeBtn = document.getElementById('chat-close-btn');
-      var expandBtn = document.getElementById('chat-expand-btn');
-      var clearBtn = document.getElementById('chat-clear-btn');
-      var sendBtn = document.getElementById('chat-send-btn');
-      var textInp = document.getElementById('chat-text-input');
-      var attachBtn = document.getElementById('chat-attach-btn');
-      var fileInp = document.getElementById('chat-file-input');
-      var attachClear = document.getElementById('chat-attach-clear');
-      var micBtn = document.getElementById('chat-mic-btn');
-
-      if (fab && drawer) {
-        fab.addEventListener('click', function () {
-          var isOpen = drawer.style.display === 'flex';
-          drawer.style.display = isOpen ? 'none' : 'flex';
-          if (!isOpen) {
-            chatUnread = 0;
-            updateChatBadge();
-            renderChatMessages();
-            ambilChatDariServer();
-            if (textInp) textInp.focus();
-          }
-        });
-      }
+      var fab = document.getElementById('chat-fab'), drawer = document.getElementById('chat-drawer'), closeBtn = document.getElementById('chat-close-btn'), expandBtn = document.getElementById('chat-expand-btn'), clearBtn = document.getElementById('chat-clear-btn'), sendBtn = document.getElementById('chat-send-btn'), textInp = document.getElementById('chat-text-input'), attachBtn = document.getElementById('chat-attach-btn'), fileInp = document.getElementById('chat-file-input'), attachClear = document.getElementById('chat-attach-clear'), micBtn = document.getElementById('chat-mic-btn');
+      if (fab && drawer) fab.addEventListener('click', function () { var isOpen = drawer.style.display === 'flex'; drawer.style.display = isOpen ? 'none' : 'flex'; if (!isOpen) { chatUnread = 0; updateChatBadge(); renderChatMessages(); ambilChatDariServer(); if (textInp) textInp.focus(); } });
       if (closeBtn && drawer) closeBtn.addEventListener('click', function () { drawer.style.display = 'none'; });
       if (expandBtn && drawer) expandBtn.addEventListener('click', function () { drawer.classList.toggle('expanded'); });
-      if (clearBtn) {
-        clearBtn.addEventListener('click', function () {
-          chatClearedUntil = Date.now() + 12000;
-          chatMessages = [];
-          simpanChatKeStorage();
-          renderChatMessages();
-          if (chatChannel) chatChannel.postMessage({ type: 'CHAT_CLEAR', nip: nipAktif });
-          if (CHAT_API_URL) {
-            fetch(CHAT_API_URL, {
-              method: 'POST',
-              mode: 'no-cors',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({ action: 'clear', nip: nipAktif })
-            }).catch(function () {});
-          }
-          document.getElementById('chat-status-lbl').textContent = 'Riwayat chat dibersihkan';
-        });
-      }
+      if (clearBtn) clearBtn.addEventListener('click', function () {
+        chatClearedUntil = Date.now() + 12000; chatMessages = []; simpanChatKeStorage(); renderChatMessages();
+        if (chatChannel) chatChannel.postMessage({ type: 'CHAT_CLEAR', nip: nipAktif });
+        if (CHAT_API_URL) fetch(CHAT_API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'clear', nip: nipAktif }) }).catch(function () {});
+        document.getElementById('chat-status-lbl').textContent = 'Riwayat chat dibersihkan';
+      });
       if (sendBtn) sendBtn.addEventListener('click', kirimPesanChat);
       if (textInp) textInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') kirimPesanChat(); });
       if (attachBtn && fileInp) attachBtn.addEventListener('click', function () { fileInp.click(); });
-      if (fileInp) {
-        fileInp.addEventListener('change', function () {
-          if (fileInp.files && fileInp.files[0]) handleChatFile(fileInp.files[0]);
-          fileInp.value = '';
-        });
-      }
+      if (fileInp) fileInp.addEventListener('change', function () { if (fileInp.files && fileInp.files[0]) handleChatFile(fileInp.files[0]); fileInp.value = ''; });
       if (attachClear) attachClear.addEventListener('click', function () { setChatAttachment(null); });
-
       if (drawer) {
-        ['dragenter', 'dragover'].forEach(function (evName) {
-          drawer.addEventListener(evName, function (e) { e.preventDefault(); drawer.classList.add('dragover'); });
-        });
-        ['dragleave', 'drop'].forEach(function (evName) {
-          drawer.addEventListener(evName, function (e) { e.preventDefault(); drawer.classList.remove('dragover'); });
-        });
-        drawer.addEventListener('drop', function (e) {
-          var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-          if (f) handleChatFile(f);
-        });
+        ['dragenter', 'dragover'].forEach(function (evName) { drawer.addEventListener(evName, function (e) { e.preventDefault(); drawer.classList.add('dragover'); }); });
+        ['dragleave', 'drop'].forEach(function (evName) { drawer.addEventListener(evName, function (e) { e.preventDefault(); drawer.classList.remove('dragover'); }); });
+        drawer.addEventListener('drop', function (e) { var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) handleChatFile(f); });
       }
-
       if (micBtn && navigator.mediaDevices && window.MediaRecorder) {
         micBtn.addEventListener('click', function () {
           if (chatRecorder && chatRecorder.state === 'recording') { chatRecorder.stop(); return; }
           navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
-            chatChunks = [];
-            chatRecorder = new MediaRecorder(stream);
+            chatChunks = []; chatRecorder = new MediaRecorder(stream);
             chatRecorder.ondataavailable = function (ev) { if (ev.data.size > 0) chatChunks.push(ev.data); };
-            chatRecorder.onstop = function () {
-              stream.getTracks().forEach(function (tr) { tr.stop(); });
-              var blob = new Blob(chatChunks, { type: 'audio/webm' });
-              var file = new File([blob], 'voice-note-' + Date.now() + '.webm', { type: 'audio/webm' });
-              handleChatFile(file);
-              micBtn.classList.remove('rec');
-              document.getElementById('chat-status-lbl').textContent = 'Voice note siap dikirim';
-            };
-            chatRecorder.start();
-            micBtn.classList.add('rec');
-            document.getElementById('chat-status-lbl').textContent = 'Merekam suara... klik lagi untuk stop';
-          }).catch(function () {
-            document.getElementById('chat-status-lbl').textContent = 'Izin mikrofon ditolak';
-          });
+            chatRecorder.onstop = function () { stream.getTracks().forEach(function (tr) { tr.stop(); }); var blob = new Blob(chatChunks, { type: 'audio/webm' }); handleChatFile(new File([blob], 'voice-note-' + Date.now() + '.webm', { type: 'audio/webm' })); micBtn.classList.remove('rec'); document.getElementById('chat-status-lbl').textContent = 'Voice note siap dikirim'; };
+            chatRecorder.start(); micBtn.classList.add('rec'); document.getElementById('chat-status-lbl').textContent = 'Merekam suara... klik lagi untuk stop';
+          }).catch(function () { document.getElementById('chat-status-lbl').textContent = 'Izin mikrofon ditolak'; });
         });
       }
-
-      if (chatChannel) {
-        chatChannel.onmessage = function (ev) {
-          if (!ev || !ev.data || !nipAktif) return;
-          if (ev.data.type === 'CHAT_CLEAR') {
-            chatClearedUntil = Date.now() + 12000;
-            chatMessages = [];
-            simpanChatKeStorage();
-            renderChatMessages();
-            return;
-          }
-          if (ev.data.type === 'CHAT_NEW') {
-            muatChatDariStorage();
-            renderChatMessages();
-            if (drawer.style.display !== 'flex' && ev.data.nip !== nipAktif) {
-              chatUnread += 1;
-              updateChatBadge();
-            }
-          }
-        };
-      }
+      if (chatChannel) chatChannel.onmessage = function (ev) {
+        if (!ev || !ev.data || !nipAktif) return;
+        if (ev.data.type === 'CHAT_CLEAR') { chatClearedUntil = Date.now() + 12000; chatMessages = []; simpanChatKeStorage(); renderChatMessages(); return; }
+        if (ev.data.type === 'CHAT_NEW') { muatChatDariStorage(); renderChatMessages(); if (drawer.style.display !== 'flex' && ev.data.nip !== nipAktif) { chatUnread += 1; updateChatBadge(); } }
+      };
     })();
 
     function muatDataPresensiDariStorage() {
-      try {
-        var rawPeserta = localStorage.getItem(STORAGE_PESERTA_KEY);
-        dataPeserta = rawPeserta ? JSON.parse(rawPeserta) : [];
-        if (!Array.isArray(dataPeserta)) dataPeserta = [];
-      } catch (e) { dataPeserta = []; }
-      try {
-        var rawSesi = localStorage.getItem(STORAGE_SESI_KEY);
-        if (rawSesi) {
-          var sesi = JSON.parse(rawSesi);
-          if (sesi && typeof sesi.topik === 'string') document.getElementById('rapat-topik').value = sesi.topik;
-          if (sesi && typeof sesi.tanggal === 'string') document.getElementById('rapat-tanggal').value = sesi.tanggal;
-        }
-      } catch (e) {}
+      try { var rawPeserta = localStorage.getItem(STORAGE_PESERTA_KEY); dataPeserta = rawPeserta ? JSON.parse(rawPeserta) : []; if (!Array.isArray(dataPeserta)) dataPeserta = []; } catch (e) { dataPeserta = []; }
+      try { var rawSesi = localStorage.getItem(STORAGE_SESI_KEY); if (rawSesi) { var sesi = JSON.parse(rawSesi); if (sesi && typeof sesi.topik === 'string') document.getElementById('rapat-topik').value = sesi.topik; if (sesi && typeof sesi.tanggal === 'string') document.getElementById('rapat-tanggal').value = sesi.tanggal; } } catch (e) {}
     }
-
-    function simpanDataPresensiKeStorage() {
-      try {
-        localStorage.setItem(STORAGE_PESERTA_KEY, JSON.stringify(dataPeserta));
-        localStorage.setItem(STORAGE_SESI_KEY, JSON.stringify({
-          topik: document.getElementById('rapat-topik').value.trim(),
-          tanggal: document.getElementById('rapat-tanggal').value
-        }));
-      } catch (e) {}
-    }
-
+    function simpanDataPresensiKeStorage() { try { localStorage.setItem(STORAGE_PESERTA_KEY, JSON.stringify(dataPeserta)); localStorage.setItem(STORAGE_SESI_KEY, JSON.stringify({ topik: document.getElementById('rapat-topik').value.trim(), tanggal: document.getElementById('rapat-tanggal').value })); } catch (e) {} }
     function buatUrlPeserta() {
-      var topik = (document.getElementById('rapat-topik').value || '').trim();
-      var tgl = (document.getElementById('rapat-tanggal').value || '').trim();
-      var baseUrl = window.location.href;
-      if (baseUrl.indexOf('?') > -1) baseUrl = baseUrl.split('?')[0];
-      if (baseUrl.indexOf('#') > -1) baseUrl = baseUrl.split('#')[0];
-      var targetFileUrl = baseUrl.replace(/[^/\\]*$/, 'PresensiPeserta.html');
-      var params = [];
-      if (topik) params.push('rapat=' + encodeURIComponent(topik));
-      if (tgl) params.push('tgl=' + encodeURIComponent(tgl));
+      var topik = (document.getElementById('rapat-topik').value || '').trim(), tgl = (document.getElementById('rapat-tanggal').value || '').trim(), baseUrl = window.location.href;
+      if (baseUrl.indexOf('?') > -1) baseUrl = baseUrl.split('?')[0]; if (baseUrl.indexOf('#') > -1) baseUrl = baseUrl.split('#')[0];
+      var targetFileUrl = baseUrl.replace(/[^/\\]*$/, 'PresensiPeserta.html'), params = [];
+      if (topik) params.push('rapat=' + encodeURIComponent(topik)); if (tgl) params.push('tgl=' + encodeURIComponent(tgl));
       return params.length ? (targetFileUrl + '?' + params.join('&')) : targetFileUrl;
     }
-
-    function updateLinkDanRekap() {
-      var urlPeserta = buatUrlPeserta();
-      var linkInp = document.getElementById('link-peserta-out');
-      var openBtn = document.getElementById('btn-buka-link-peserta');
-      if (linkInp) linkInp.value = urlPeserta;
-      if (openBtn) openBtn.href = urlPeserta;
-      simpanDataPresensiKeStorage();
-      renderPresensi();
-    }
-
-    function salinLinkPeserta() {
-      var urlPeserta = buatUrlPeserta();
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(urlPeserta).then(function () { document.getElementById('presensi-info').textContent = 'Link presensi peserta berhasil disalin.'; });
-      } else {
-        document.getElementById('link-peserta-out').select();
-        document.execCommand('copy');
-        document.getElementById('presensi-info').textContent = 'Link presensi peserta berhasil disalin.';
-      }
-    }
+    function updateLinkDanRekap() { var urlPeserta = buatUrlPeserta(), linkInp = document.getElementById('link-peserta-out'), openBtn = document.getElementById('btn-buka-link-peserta'); if (linkInp) linkInp.value = urlPeserta; if (openBtn) openBtn.href = urlPeserta; simpanDataPresensiKeStorage(); renderPresensi(); }
+    function salinLinkPeserta() { var urlPeserta = buatUrlPeserta(); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(urlPeserta).then(function () { document.getElementById('presensi-info').textContent = 'Link presensi peserta berhasil disalin.'; }); else { document.getElementById('link-peserta-out').select(); document.execCommand('copy'); document.getElementById('presensi-info').textContent = 'Link presensi peserta berhasil disalin.'; } }
 
     function loadScriptOnce(src) {
       return new Promise(function (resolve, reject) {
         var existing = document.querySelector('script[src="' + src + '"]');
-        if (existing) {
-          if (existing.getAttribute('data-loaded') === 'true') return resolve();
-          existing.addEventListener('load', function () { resolve(); });
-          existing.addEventListener('error', function () { reject(new Error('Gagal memuat ' + src)); });
-          return;
-        }
-        var s = document.createElement('script');
-        s.src = src; s.async = true;
-        s.onload = function () { s.setAttribute('data-loaded', 'true'); resolve(); };
-        s.onerror = function () { reject(new Error('Gagal memuat ' + src)); };
-        document.head.appendChild(s);
+        if (existing) { if (existing.getAttribute('data-loaded') === 'true') return resolve(); existing.addEventListener('load', function () { resolve(); }); existing.addEventListener('error', function () { reject(new Error('Gagal memuat ' + src)); }); return; }
+        var s = document.createElement('script'); s.src = src; s.async = true; s.onload = function () { s.setAttribute('data-loaded', 'true'); resolve(); }; s.onerror = function () { reject(new Error('Gagal memuat ' + src)); }; document.head.appendChild(s);
       });
     }
-
     async function ensurePdfLibs() {
       if (window.pdfjsLib && window.PDFLib) return true;
-      try {
-        await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
-        await loadScriptOnce('https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js');
-        if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-        return !!(window.pdfjsLib && window.PDFLib);
-      } catch (e) { return false; }
+      try { await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'); await loadScriptOnce('https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js'); if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; return !!(window.pdfjsLib && window.PDFLib); } catch (e) { return false; }
     }
 
     function waktuSekarang() { return new Date().toLocaleString('id-ID'); }
     function catatAkses(ket) { if (!nipAktif) return; logAkses.unshift({ nip: nipAktif, ket: ket, waktu: waktuSekarang() }); renderLog(); }
-    function renderLog() {
-      var el = document.getElementById('log-list');
-      if (!logAkses.length) { el.innerHTML = '<li><span>Belum ada log akses.</span></li>'; return; }
-      el.innerHTML = logAkses.map(function (i) { return '<li><span><strong>NIP: ' + i.nip + '</strong> — ' + i.ket + '</span><span style="color:#94a3b8;font-size:12px;">' + i.waktu + '</span></li>'; }).join('');
-    }
+    function renderLog() { var el = document.getElementById('log-list'); if (!logAkses.length) { el.innerHTML = '<li><span>Belum ada log akses.</span></li>'; return; } el.innerHTML = logAkses.map(function (i) { return '<li><span><strong>NIP: ' + i.nip + '</strong> — ' + i.ket + '</span><span style="color:#94a3b8;font-size:12px;">' + i.waktu + '</span></li>'; }).join(''); }
     function hapusLog() { logAkses = []; renderLog(); }
 
     function masukApp() {
@@ -1067,13 +912,11 @@
       if (!pass) { err.textContent = 'Password harus diisi.'; if (passEl) passEl.focus(); return; }
       if (!capInput || capInput !== captchaCode) { err.textContent = 'Kode captcha tidak sesuai.'; if (capEl) { capEl.value = ''; capEl.focus(); } buatCaptcha(); return; }
       var akun = ADMIN_USERS[nip];
-      if (!akun || pass !== akun.pass) { err.textContent = 'NIP tidak terdaftar atau password salah.'; if (capEl) capEl.value = ''; buatCaptcha(); if (passEl) passEl.focus(); return; }
+      if (!akun || pass !== getPasswordForNip_(nip)) { err.textContent = 'NIP tidak terdaftar atau password salah.'; if (capEl) capEl.value = ''; buatCaptcha(); if (passEl) passEl.focus(); return; }
       err.textContent = ''; nipAktif = nip; if (passEl) passEl.value = ''; if (capEl) capEl.value = '';
       document.getElementById('lbl-nip').textContent = 'NIP: ' + nip + ' • ' + akun.nama;
-      document.getElementById('login-box').style.display = 'none';
-      document.getElementById('main-app').style.display = 'flex';
-      setChatVisibility(true);
-      muatDataPresensiDariStorage(); updateLinkDanRekap(); catatAkses('Login ke Super App'); resetGameAktif(); ensurePdfLibs();
+      document.getElementById('login-box').style.display = 'none'; document.getElementById('main-app').style.display = 'flex';
+      setChatVisibility(true); muatDataPresensiDariStorage(); updateLinkDanRekap(); catatAkses('Login ke Super App'); resetGameAktif(); ensurePdfLibs();
     }
 
     function keluarApp() {
@@ -1096,7 +939,6 @@
     function stopSemuaGame() { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } if (padelRafId) { cancelAnimationFrame(padelRafId); padelRafId = null; } gameSedangJalan = false; }
     function ubahLawanPadel(val) { padelModeLawan = val; if (modeGameAktif === 'padel') resetGameAktif(); }
     function pilihModeGame(mode, btn) { stopSemuaGame(); modeGameAktif = mode; document.querySelectorAll('.mode-tab-btn').forEach(function (t) { t.classList.remove('active'); }); if (btn) btn.classList.add('active'); resetGameAktif(); }
-
     function resetGameAktif() {
       stopSemuaGame(); sisaWaktu = 30; document.getElementById('mg-board').innerHTML = ''; document.getElementById('mg-status-msg').textContent = '';
       var sb = document.getElementById('mg-start-btn'); sb.style.display = 'inline-flex'; sb.textContent = 'Mulai Game (Start)';
@@ -1108,71 +950,21 @@
       else { document.getElementById('mg-icon').textContent = '🎾'; document.getElementById('mg-judul').textContent = 'Padel Court — 2P / Bot Presisi'; document.getElementById('mg-sub').textContent = 'P1: W A S D + Spasi Smash • P2: Panah + Enter (Target 7 poin).'; document.getElementById('mg-stat-kiri').innerHTML = 'Skor P1 vs P2: <strong id="mg-padel-skor">0 - 0</strong>'; document.getElementById('mg-stat-kanan').innerHTML = 'Reli: <strong id="mg-pasangan">0 pukulan</strong>'; siapkanArenaPadel(); }
       renderHistoriGame();
     }
-
     function hapusHistoriGame() { historiGame[modeGameAktif] = []; renderHistoriGame(); }
     function tambahHistoriGame(ringkasan, namaCustom) { var nama = namaCustom || (document.getElementById('mg-nama').value || 'Player 1').trim() || 'Player 1'; historiGame[modeGameAktif].unshift({ nama: nama, ringkasan: ringkasan, waktu: waktuSekarang() }); renderHistoriGame(); }
     function renderHistoriGame() { var ul = document.getElementById('mg-history-list'), arr = historiGame[modeGameAktif] || []; if (!arr.length) { ul.innerHTML = '<li><span style="color:#94a3b8;font-style:italic;">Belum ada riwayat permainan.</span></li>'; return; } ul.innerHTML = arr.map(function (item) { return '<li><span><strong>' + item.nama + '</strong> — ' + item.ringkasan + '</span><span style="color:#94a3b8;font-size:11px;">' + item.waktu + '</span></li>'; }).join(''); }
-
-    function mulaiGameAktif() {
-      stopSemuaGame(); gameSedangJalan = true; document.getElementById('mg-start-btn').style.display = 'none'; document.getElementById('mg-status-msg').textContent = '';
-      if (modeGameAktif === 'padel') { mulaiPadelMatch(); return; }
-      sisaWaktu = 30; if (document.getElementById('mg-timer')) document.getElementById('mg-timer').textContent = '30';
-      if (modeGameAktif === 'memory') initMemoryBoard(); else if (modeGameAktif === 'kuis') { kuisIdx = 0; kuisSkor = 0; renderSoalKuis(); } else { hcSkor = 0; renderSoalHitung(); }
-      timerInterval = setInterval(function () { sisaWaktu -= 1; var tEl = document.getElementById('mg-timer'); if (tEl) tEl.textContent = String(Math.max(0, sisaWaktu)); if (sisaWaktu <= 0) { stopSemuaGame(); selesaiGame('Waktu habis'); } }, 1000);
-    }
-
-    function selesaiGame(alasan) {
-      var msgEl = document.getElementById('mg-status-msg'), sb = document.getElementById('mg-start-btn'); sb.style.display = 'inline-flex'; sb.textContent = 'Main Lagi';
-      if (modeGameAktif === 'memory') { var r1 = alasan + ' • Pasangan: ' + memMatchedCount + '/6 (sisa ' + Math.max(0, sisaWaktu) + 's)'; msgEl.textContent = r1; tambahHistoriGame(r1); catatAkses('Memory: ' + memMatchedCount + '/6'); }
-      else if (modeGameAktif === 'kuis') { var r2 = alasan + ' • Skor Kuis: ' + kuisSkor; msgEl.textContent = r2; tambahHistoriGame(r2); catatAkses('Kuis: ' + kuisSkor); }
-      else { var r3 = alasan + ' • Jawaban Benar: ' + hcSkor; msgEl.textContent = r3; tambahHistoriGame(r3); catatAkses('Hitung Cepat: ' + hcSkor); }
-    }
-
+    function mulaiGameAktif() { stopSemuaGame(); gameSedangJalan = true; document.getElementById('mg-start-btn').style.display = 'none'; document.getElementById('mg-status-msg').textContent = ''; if (modeGameAktif === 'padel') { mulaiPadelMatch(); return; } sisaWaktu = 30; if (document.getElementById('mg-timer')) document.getElementById('mg-timer').textContent = '30'; if (modeGameAktif === 'memory') initMemoryBoard(); else if (modeGameAktif === 'kuis') { kuisIdx = 0; kuisSkor = 0; renderSoalKuis(); } else { hcSkor = 0; renderSoalHitung(); } timerInterval = setInterval(function () { sisaWaktu -= 1; var tEl = document.getElementById('mg-timer'); if (tEl) tEl.textContent = String(Math.max(0, sisaWaktu)); if (sisaWaktu <= 0) { stopSemuaGame(); selesaiGame('Waktu habis'); } }, 1000); }
+    function selesaiGame(alasan) { var msgEl = document.getElementById('mg-status-msg'), sb = document.getElementById('mg-start-btn'); sb.style.display = 'inline-flex'; sb.textContent = 'Main Lagi'; if (modeGameAktif === 'memory') { var r1 = alasan + ' • Pasangan: ' + memMatchedCount + '/6 (sisa ' + Math.max(0, sisaWaktu) + 's)'; msgEl.textContent = r1; tambahHistoriGame(r1); catatAkses('Memory: ' + memMatchedCount + '/6'); } else if (modeGameAktif === 'kuis') { var r2 = alasan + ' • Skor Kuis: ' + kuisSkor; msgEl.textContent = r2; tambahHistoriGame(r2); catatAkses('Kuis: ' + kuisSkor); } else { var r3 = alasan + ' • Jawaban Benar: ' + hcSkor; msgEl.textContent = r3; tambahHistoriGame(r3); catatAkses('Hitung Cepat: ' + hcSkor); } }
     function siapkanArenaPadel() { var p1Name = (document.getElementById('mg-nama').value || 'Player 1').trim() || 'Player 1'; var p2Name = padelModeLawan === 'bot' ? 'Bot Presisi' : ((document.getElementById('mg-nama-p2').value || 'Player 2').trim() || 'Player 2'); var p2Ctrl = padelModeLawan === 'bot' ? '<span><strong>P2 (' + p2Name + '):</strong> AI Otomatis</span>' : '<span><strong>P2 (' + p2Name + '):</strong> <span class="kbd-tag">↑ ↓ ← →</span> Gerak • <span class="kbd-tag">Enter</span> Smash</span>'; document.getElementById('mg-board').innerHTML = '<div class="padel-wrap"><canvas id="padel-canvas" width="780" height="420"></canvas><div class="padel-controls-bar"><span><strong>P1 (' + p1Name + '):</strong> <span class="kbd-tag">W A S D</span> Gerak • <span class="kbd-tag">Spasi</span> Smash</span><span>|</span>' + p2Ctrl + '</div></div>'; initPadelState(); gambarLapanganPadel(); }
     function initPadelState() { var W = 780, H = 420; padelState = { w: W, h: H, wallPad: 14, netX: W / 2, score1: 0, score2: 0, rally: 0, maxRally: 0, servePause: 0, p1: { x: 75, y: H / 2, vy: 0, vx: 0, r: 16, speed: 340, swingTimer: 0, cooldown: 0 }, p2: { x: W - 75, y: H / 2, vy: 0, vx: 0, r: 16, speed: 340, swingTimer: 0, cooldown: 0 }, ball: { x: W / 2, y: H / 2, vx: 0, vy: 0, r: 7, spin: 0, trail: [] } }; resetBolaPadel(1); updateHudPadel(); }
     function resetBolaPadel(dir) { var s = padelState; s.rally = 0; s.servePause = 0.65; s.ball.x = s.netX + (dir === 1 ? -140 : 140); s.ball.y = s.h / 2 + (Math.random() * 80 - 40); var angle = Math.random() * 0.44 - 0.22; s.ball.vx = Math.cos(angle) * 370 * dir; s.ball.vy = Math.sin(angle) * 370; s.ball.spin = 0; s.ball.trail = []; updateHudPadel(); }
     function updateHudPadel() { var s = padelState; if (!s) return; if (document.getElementById('mg-padel-skor')) document.getElementById('mg-padel-skor').textContent = s.score1 + ' - ' + s.score2; if (document.getElementById('mg-pasangan')) document.getElementById('mg-pasangan').textContent = s.rally + ' pukulan'; }
     function mulaiPadelMatch() { siapkanArenaPadel(); var lastTime = performance.now(); function loop(now) { if (!gameSedangJalan || modeGameAktif !== 'padel') return; var dt = Math.min(0.033, (now - lastTime) / 1000); lastTime = now; updatePadelPhysics(dt); gambarLapanganPadel(); padelRafId = requestAnimationFrame(loop); } padelRafId = requestAnimationFrame(loop); }
-    function updatePadelPhysics(dt) {
-      var s = padelState, pad = s.wallPad, p1vx = 0, p1vy = 0;
-      if (padelKeys['KeyW']) p1vy -= 1; if (padelKeys['KeyS']) p1vy += 1; if (padelKeys['KeyA']) p1vx -= 1; if (padelKeys['KeyD']) p1vx += 1;
-      if (p1vx && p1vy) { p1vx *= 0.7071; p1vy *= 0.7071; }
-      s.p1.vx = p1vx * s.p1.speed; s.p1.vy = p1vy * s.p1.speed;
-      s.p1.x = Math.max(pad + s.p1.r + 4, Math.min(s.netX - s.p1.r - 12, s.p1.x + s.p1.vx * dt));
-      s.p1.y = Math.max(pad + s.p1.r + 4, Math.min(s.h - pad - s.p1.r - 4, s.p1.y + s.p1.vy * dt));
-      if (s.p1.cooldown > 0) s.p1.cooldown = Math.max(0, s.p1.cooldown - dt); if (s.p1.swingTimer > 0) s.p1.swingTimer = Math.max(0, s.p1.swingTimer - dt);
-      if (padelKeys['Space'] && s.p1.cooldown === 0) { s.p1.swingTimer = 0.16; s.p1.cooldown = 0.34; }
-      var p2vx = 0, p2vy = 0;
-      if (padelModeLawan === 'bot') {
-        var ty = s.ball.vx > 0 ? s.ball.y : s.h / 2, tx = s.ball.vx > 0 ? Math.max(s.netX + 65, Math.min(s.w - 55, s.ball.x + 25)) : s.w - 85;
-        if (Math.abs(ty - s.p2.y) > 4) p2vy = ty > s.p2.y ? 0.92 : -0.92; if (Math.abs(tx - s.p2.x) > 6) p2vx = tx > s.p2.x ? 0.85 : -0.85;
-        if (Math.hypot(s.ball.x - s.p2.x, s.ball.y - s.p2.y) < 48 && s.p2.cooldown === 0) { s.p2.swingTimer = 0.16; s.p2.cooldown = 0.36; }
-      } else {
-        if (padelKeys['ArrowUp']) p2vy -= 1; if (padelKeys['ArrowDown']) p2vy += 1; if (padelKeys['ArrowLeft']) p2vx -= 1; if (padelKeys['ArrowRight']) p2vx += 1;
-        if (p2vx && p2vy) { p2vx *= 0.7071; p2vy *= 0.7071; }
-        if ((padelKeys['Enter'] || padelKeys['NumpadEnter']) && s.p2.cooldown === 0) { s.p2.swingTimer = 0.16; s.p2.cooldown = 0.34; }
-      }
-      s.p2.vx = p2vx * s.p2.speed; s.p2.vy = p2vy * s.p2.speed;
-      s.p2.x = Math.max(s.netX + s.p2.r + 12, Math.min(s.w - pad - s.p2.r - 4, s.p2.x + s.p2.vx * dt));
-      s.p2.y = Math.max(pad + s.p2.r + 4, Math.min(s.h - pad - s.p2.r - 4, s.p2.y + s.p2.vy * dt));
-      if (s.p2.cooldown > 0) s.p2.cooldown = Math.max(0, s.p2.cooldown - dt); if (s.p2.swingTimer > 0) s.p2.swingTimer = Math.max(0, s.p2.swingTimer - dt);
-      if (s.servePause > 0) { s.servePause = Math.max(0, s.servePause - dt); return; }
-      var steps = 4, subDt = dt / steps, b = s.ball;
-      for (var step = 0; step < steps; step++) {
-        b.vy += b.spin * 180 * subDt; b.x += b.vx * subDt; b.y += b.vy * subDt;
-        if (b.y - b.r <= pad) { b.y = pad + b.r; b.vy = Math.abs(b.vy) * 0.96; b.spin *= 0.6; }
-        else if (b.y + b.r >= s.h - pad) { b.y = s.h - pad - b.r; b.vy = -Math.abs(b.vy) * 0.96; b.spin *= 0.6; }
-        cekPukulanRaket(s.p1, 1); cekPukulanRaket(s.p2, -1);
-        if (b.x - b.r <= pad) { s.score2 += 1; updateHudPadel(); if (cekPemenangPadel()) return; resetBolaPadel(-1); return; }
-        else if (b.x + b.r >= s.w - pad) { s.score1 += 1; updateHudPadel(); if (cekPemenangPadel()) return; resetBolaPadel(1); return; }
-      }
-      b.trail.push({ x: b.x, y: b.y }); if (b.trail.length > 10) b.trail.shift();
-    }
+    function updatePadelPhysics(dt) { var s = padelState, pad = s.wallPad, p1vx = 0, p1vy = 0; if (padelKeys['KeyW']) p1vy -= 1; if (padelKeys['KeyS']) p1vy += 1; if (padelKeys['KeyA']) p1vx -= 1; if (padelKeys['KeyD']) p1vx += 1; if (p1vx && p1vy) { p1vx *= 0.7071; p1vy *= 0.7071; } s.p1.vx = p1vx * s.p1.speed; s.p1.vy = p1vy * s.p1.speed; s.p1.x = Math.max(pad + s.p1.r + 4, Math.min(s.netX - s.p1.r - 12, s.p1.x + s.p1.vx * dt)); s.p1.y = Math.max(pad + s.p1.r + 4, Math.min(s.h - pad - s.p1.r - 4, s.p1.y + s.p1.vy * dt)); if (s.p1.cooldown > 0) s.p1.cooldown = Math.max(0, s.p1.cooldown - dt); if (s.p1.swingTimer > 0) s.p1.swingTimer = Math.max(0, s.p1.swingTimer - dt); if (padelKeys['Space'] && s.p1.cooldown === 0) { s.p1.swingTimer = 0.16; s.p1.cooldown = 0.34; } var p2vx = 0, p2vy = 0; if (padelModeLawan === 'bot') { var ty = s.ball.vx > 0 ? s.ball.y : s.h / 2, tx = s.ball.vx > 0 ? Math.max(s.netX + 65, Math.min(s.w - 55, s.ball.x + 25)) : s.w - 85; if (Math.abs(ty - s.p2.y) > 4) p2vy = ty > s.p2.y ? 0.92 : -0.92; if (Math.abs(tx - s.p2.x) > 6) p2vx = tx > s.p2.x ? 0.85 : -0.85; if (Math.hypot(s.ball.x - s.p2.x, s.ball.y - s.p2.y) < 48 && s.p2.cooldown === 0) { s.p2.swingTimer = 0.16; s.p2.cooldown = 0.36; } } else { if (padelKeys['ArrowUp']) p2vy -= 1; if (padelKeys['ArrowDown']) p2vy += 1; if (padelKeys['ArrowLeft']) p2vx -= 1; if (padelKeys['ArrowRight']) p2vx += 1; if (p2vx && p2vy) { p2vx *= 0.7071; p2vy *= 0.7071; } if ((padelKeys['Enter'] || padelKeys['NumpadEnter']) && s.p2.cooldown === 0) { s.p2.swingTimer = 0.16; s.p2.cooldown = 0.34; } } s.p2.vx = p2vx * s.p2.speed; s.p2.vy = p2vy * s.p2.speed; s.p2.x = Math.max(s.netX + s.p2.r + 12, Math.min(s.w - pad - s.p2.r - 4, s.p2.x + s.p2.vx * dt)); s.p2.y = Math.max(pad + s.p2.r + 4, Math.min(s.h - pad - s.p2.r - 4, s.p2.y + s.p2.vy * dt)); if (s.p2.cooldown > 0) s.p2.cooldown = Math.max(0, s.p2.cooldown - dt); if (s.p2.swingTimer > 0) s.p2.swingTimer = Math.max(0, s.p2.swingTimer - dt); if (s.servePause > 0) { s.servePause = Math.max(0, s.servePause - dt); return; } var steps = 4, subDt = dt / steps, b = s.ball; for (var step = 0; step < steps; step++) { b.vy += b.spin * 180 * subDt; b.x += b.vx * subDt; b.y += b.vy * subDt; if (b.y - b.r <= pad) { b.y = pad + b.r; b.vy = Math.abs(b.vy) * 0.96; b.spin *= 0.6; } else if (b.y + b.r >= s.h - pad) { b.y = s.h - pad - b.r; b.vy = -Math.abs(b.vy) * 0.96; b.spin *= 0.6; } cekPukulanRaket(s.p1, 1); cekPukulanRaket(s.p2, -1); if (b.x - b.r <= pad) { s.score2 += 1; updateHudPadel(); if (cekPemenangPadel()) return; resetBolaPadel(-1); return; } else if (b.x + b.r >= s.w - pad) { s.score1 += 1; updateHudPadel(); if (cekPemenangPadel()) return; resetBolaPadel(1); return; } } b.trail.push({ x: b.x, y: b.y }); if (b.trail.length > 10) b.trail.shift(); }
     function cekPukulanRaket(player, targetDirX) { var s = padelState, b = s.ball, hitRadius = player.swingTimer > 0 ? player.r + b.r + 14 : player.r + b.r + 3; var dx = b.x - player.x, dy = b.y - player.y, dist = Math.hypot(dx, dy); if (dist <= hitRadius) { var nx = dist > 0.001 ? dx / dist : targetDirX, ny = dist > 0.001 ? dy / dist : 0; b.x = player.x + nx * (hitRadius + 2); b.y = player.y + ny * (hitRadius + 2); var isSmash = player.swingTimer > 0, currSpeed = Math.hypot(b.vx, b.vy); var newSpeed = isSmash ? Math.min(760, Math.max(540, currSpeed * 1.18)) : Math.min(640, Math.max(400, currSpeed * 1.04)); var offsetNorm = Math.max(-1, Math.min(1, dy / (player.r + 12))); var aimAngle = Math.max(-0.95, Math.min(0.95, offsetNorm * 0.72 + (player.vy / player.speed) * 0.25)); b.vx = Math.cos(aimAngle) * newSpeed * targetDirX; b.vy = Math.sin(aimAngle) * newSpeed; b.spin = (player.vy / player.speed) * (isSmash ? 1.4 : 0.7); s.rally += 1; if (s.rally > s.maxRally) s.maxRally = s.rally; updateHudPadel(); } }
     function cekPemenangPadel() { var s = padelState; if (s.score1 >= padelTargetPoin || s.score2 >= padelTargetPoin) { stopSemuaGame(); var p1Name = (document.getElementById('mg-nama').value || 'Player 1').trim() || 'Player 1'; var p2Name = padelModeLawan === 'bot' ? 'Bot Presisi' : ((document.getElementById('mg-nama-p2').value || 'Player 2').trim() || 'Player 2'); var pemenang = s.score1 > s.score2 ? p1Name : p2Name; var ringkasan = pemenang + ' menang (' + s.score1 + ' - ' + s.score2 + ') • Reli terpanjang: ' + s.maxRally; document.getElementById('mg-status-msg').textContent = ringkasan; var sb = document.getElementById('mg-start-btn'); sb.style.display = 'inline-flex'; sb.textContent = 'Main Lagi'; tambahHistoriGame(ringkasan, p1Name + ' vs ' + p2Name); catatAkses('Padel 2P: ' + ringkasan); return true; } return false; }
     function gambarLapanganPadel() { var canvas = document.getElementById('padel-canvas'); if (!canvas || !padelState) return; var ctx = canvas.getContext('2d'), s = padelState, W = s.w, H = s.h, pad = s.wallPad; ctx.fillStyle = '#0c4a6e'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4; ctx.strokeRect(pad, pad, W - pad * 2, H - pad * 2); ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'; ctx.lineWidth = 2; var srvLeft = pad + 125, srvRight = W - pad - 125; ctx.beginPath(); ctx.moveTo(srvLeft, pad); ctx.lineTo(srvLeft, H - pad); ctx.moveTo(srvRight, pad); ctx.lineTo(srvRight, H - pad); ctx.moveTo(srvLeft, H / 2); ctx.lineTo(srvRight, H / 2); ctx.stroke(); ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 3; ctx.setLineDash([7, 5]); ctx.beginPath(); ctx.moveTo(s.netX, pad); ctx.lineTo(s.netX, H - pad); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = 'rgba(255, 255, 255, 0.14)'; ctx.font = 'bold 54px Arial'; ctx.textAlign = 'center'; ctx.fillText(String(s.score1), s.netX - 90, H / 2 + 18); ctx.fillText(String(s.score2), s.netX + 90, H / 2 + 18); for (var t = 0; t < s.ball.trail.length; t++) { var tr = s.ball.trail[t], alpha = ((t + 1) / s.ball.trail.length) * 0.35; ctx.fillStyle = 'rgba(250, 204, 21, ' + alpha + ')'; ctx.beginPath(); ctx.arc(tr.x, tr.y, s.ball.r * 0.85, 0, Math.PI * 2); ctx.fill(); } gambarPemainPadel(ctx, s.p1, '#3b82f6', '#93c5fd', 'P1'); gambarPemainPadel(ctx, s.p2, '#f97316', '#fdba74', 'P2'); ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(s.ball.x, s.ball.y, s.ball.r, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.5; ctx.stroke(); }
     function gambarPemainPadel(ctx, p, fillCol, ringCol, label) { if (p.swingTimer > 0) { ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 11, 0, Math.PI * 2); ctx.stroke(); } ctx.fillStyle = fillCol; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = ringCol; ctx.lineWidth = 2.5; ctx.stroke(); ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px Arial'; ctx.textAlign = 'center'; ctx.fillText(label, p.x, p.y + 3.5); }
-
     function initMemoryBoard() { var deck = emojiPairs.concat(emojiPairs); for (var i = deck.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var tmp = deck[i]; deck[i] = deck[j]; deck[j] = tmp; } memCards = deck.map(function (em, idx) { return { id: idx, emoji: em, revealed: false, matched: false }; }); memFlipped = []; memMatchedCount = 0; document.getElementById('mg-pasangan').textContent = '0 / 6'; renderMemoryBoard(); }
     function renderMemoryBoard() { var grid = document.createElement('div'); grid.className = 'memory-grid'; memCards.forEach(function (c, idx) { var b = document.createElement('button'); b.type = 'button'; b.className = 'mem-card' + (c.matched ? ' matched' : (c.revealed ? ' revealed' : '')); b.textContent = (c.revealed || c.matched) ? c.emoji : '❓'; b.addEventListener('click', function () { if (!gameSedangJalan || c.revealed || c.matched || memFlipped.length >= 2) return; c.revealed = true; memFlipped.push(idx); renderMemoryBoard(); if (memFlipped.length === 2) { var f = memCards[memFlipped[0]], s = memCards[memFlipped[1]]; if (f.emoji === s.emoji) { f.matched = true; s.matched = true; memMatchedCount += 1; memFlipped = []; document.getElementById('mg-pasangan').textContent = memMatchedCount + ' / 6'; renderMemoryBoard(); if (memMatchedCount === 6) { stopSemuaGame(); selesaiGame('Menang! Semua 6 pasangan ketemu'); } } else { setTimeout(function () { f.revealed = false; s.revealed = false; memFlipped = []; renderMemoryBoard(); }, 550); } } }); grid.appendChild(b); }); var board = document.getElementById('mg-board'); board.innerHTML = ''; board.appendChild(grid); }
     function renderSoalKuis() { var soal = bankKuis[kuisIdx % bankKuis.length]; document.getElementById('mg-pasangan').textContent = String(kuisSkor); var board = document.getElementById('mg-board'); board.innerHTML = '<div style="font-size:14px;font-weight:700;margin-top:8px;">' + soal.q + '</div>'; var wrap = document.createElement('div'); wrap.className = 'quiz-opts'; soal.opts.forEach(function (o, idx) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sec'; b.textContent = o; b.addEventListener('click', function () { if (!gameSedangJalan) return; if (idx === soal.ans) { kuisSkor += 10; document.getElementById('mg-status-msg').textContent = 'Benar! +10 poin'; } else { document.getElementById('mg-status-msg').textContent = 'Kurang tepat, coba soal berikutnya.'; } kuisIdx += 1; renderSoalKuis(); }); wrap.appendChild(b); }); board.appendChild(wrap); }
@@ -1219,6 +1011,8 @@
     window.addEventListener('keyup', function (e) { padelKeys[e.code] = false; });
 
     document.getElementById('btn-login').addEventListener('click', masukApp);
+    document.getElementById('btn-ganti-pass').addEventListener('click', gantiPasswordAktif_);
+    document.getElementById('btn-reset-pass').addEventListener('click', resetPasswordKeDefault_);
     document.getElementById('btn-logout').addEventListener('click', keluarApp);
     document.getElementById('btn-captcha-refresh').addEventListener('click', function () { document.getElementById('inp-captcha').value = ''; document.getElementById('login-err').textContent = ''; buatCaptcha(); });
     document.getElementById('inp-nip').addEventListener('keydown', function (e) { if (e.key === 'Enter') masukApp(); });
