@@ -292,7 +292,7 @@
             <h2>Dashboard SDM (Apps Script)</h2>
             <p class="lead">Tampilan Web App Google Apps Script. Jika blank atau minta izin akun, gunakan tombol Buka di Tab Baru.</p>
             <div class="row">
-              <a class="btn" href="https://script.google.com/macros/s/AKfycbztkTNRCNmpHg1hLSJDDKBY3mdPhyVaZUy4nI3Ofh9EM3pnOQMkl-AbMtzskmXmTl5E/exec" target="_blank" rel="noopener">Buka di Tab Baru</a>
+              <a class="btn" href="https://script.google.com/macros/s/AKfycbz59H1j5bw489HBRybgNyuIoJxaJY7dVD-dSGM3hssdWdMJfNdL4SxF9eTrGBQBar3S/exec" target="_blank" rel="noopener">Buka di Tab Baru</a>
               <button type="button" class="btn btn-sec" onclick="muatUlangDashboard()">Muat Ulang Preview</button>
             </div>
             <iframe id="iframe-dashboard" src="about:blank" style="width:100%;height:72vh;min-height:520px;border:1px solid var(--border-subtle);border-radius:12px;background:#071022;" loading="lazy"></iframe>
@@ -557,6 +557,7 @@
       '199505212025212057': { nama: 'MEISITA LORENSA, SM', pass: 'M3j!cF5dN8' }
     };
 
+    var CHAT_API_URL = 'https://script.google.com/macros/s/AKfycbz59H1j5bw489HBRybgNyuIoJxaJY7dVD-dSGM3hssdWdMJfNdL4SxF9eTrGBQBar3S/exec';
     var DEFAULT_PASSWORD = 'pegawaitvri';
     var STORAGE_PASS_KEY = 'superapp_user_pass_v1';
 
@@ -574,6 +575,29 @@
       var map = getPassMap_();
       return map[nip] || DEFAULT_PASSWORD;
     }
+    function fetchRemotePassMap_() {
+      if (!CHAT_API_URL) return Promise.resolve(getPassMap_());
+      var sep = CHAT_API_URL.indexOf('?') > -1 ? '&' : '?';
+      return fetch(CHAT_API_URL + sep + 'action=get_pass')
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (res && res.ok && res.passwords && typeof res.passwords === 'object') {
+            savePassMap_(res.passwords);
+            return res.passwords;
+          }
+          return getPassMap_();
+        })
+        .catch(function () { return getPassMap_(); });
+    }
+    function syncPassToServer_(action, nip, pass) {
+      if (!CHAT_API_URL) return;
+      fetch(CHAT_API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: action, nip: nip, pass: pass || '' })
+      }).catch(function () {});
+    }
     function gantiPasswordAktif_() {
       if (!nipAktif) return;
       var passLama = prompt('Masukkan password saat ini:');
@@ -586,8 +610,9 @@
       var map = getPassMap_();
       map[nipAktif] = passBaru;
       savePassMap_(map);
+      syncPassToServer_('set_pass', nipAktif, passBaru);
       catatAkses('Ganti password akun');
-      alert('Password berhasil diganti.');
+      alert('Password berhasil diganti dan disinkronkan.');
     }
     function resetPasswordKeDefault_() {
       if (!nipAktif) return;
@@ -595,11 +620,12 @@
       var map = getPassMap_();
       delete map[nipAktif];
       savePassMap_(map);
+      syncPassToServer_('reset_pass', nipAktif);
       catatAkses('Reset password ke default');
       alert('Password direset ke default: pegawaitvri');
     }
 
-    var DASHBOARD_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbztkTNRCNmpHg1hLSJDDKBY3mdPhyVaZUy4nI3Ofh9EM3pnOQMkl-AbMtzskmXmTl5E/exec';
+    var DASHBOARD_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz59H1j5bw489HBRybgNyuIoJxaJY7dVD-dSGM3hssdWdMJfNdL4SxF9eTrGBQBar3S/exec';
 
     function muatUlangDashboard() {
       var frame = document.getElementById('iframe-dashboard');
@@ -653,7 +679,6 @@
     var STORAGE_SESI_KEY = 'superapp_presensi_sesi_v1';
     var presensiChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('superapp_presensi_channel') : null;
 
-    var CHAT_API_URL = 'https://script.google.com/macros/s/AKfycbz59H1j5bw489HBRybgNyuIoJxaJY7dVD-dSGM3hssdWdMJfNdL4SxF9eTrGBQBar3S/exec';
     var STORAGE_CHAT_KEY = 'superapp_team_chat_v1';
     var chatChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('superapp_team_chat_channel') : null;
     var chatMessages = [];
@@ -912,11 +937,22 @@
       if (!pass) { err.textContent = 'Password harus diisi.'; if (passEl) passEl.focus(); return; }
       if (!capInput || capInput !== captchaCode) { err.textContent = 'Kode captcha tidak sesuai.'; if (capEl) { capEl.value = ''; capEl.focus(); } buatCaptcha(); return; }
       var akun = ADMIN_USERS[nip];
-      if (!akun || pass !== getPasswordForNip_(nip)) { err.textContent = 'NIP tidak terdaftar atau password salah.'; if (capEl) capEl.value = ''; buatCaptcha(); if (passEl) passEl.focus(); return; }
-      err.textContent = ''; nipAktif = nip; if (passEl) passEl.value = ''; if (capEl) capEl.value = '';
-      document.getElementById('lbl-nip').textContent = 'NIP: ' + nip + ' • ' + akun.nama;
-      document.getElementById('login-box').style.display = 'none'; document.getElementById('main-app').style.display = 'flex';
-      setChatVisibility(true); muatDataPresensiDariStorage(); updateLinkDanRekap(); catatAkses('Login ke Super App'); resetGameAktif(); ensurePdfLibs();
+      err.textContent = 'Memeriksa password...';
+
+      fetchRemotePassMap_().then(function (remoteMap) {
+        var expectedPass = (remoteMap && remoteMap[nip]) ? remoteMap[nip] : getPasswordForNip_(nip);
+        if (!akun || pass !== expectedPass) {
+          err.textContent = 'NIP tidak terdaftar atau password salah.';
+          if (capEl) capEl.value = '';
+          buatCaptcha();
+          if (passEl) passEl.focus();
+          return;
+        }
+        err.textContent = ''; nipAktif = nip; if (passEl) passEl.value = ''; if (capEl) capEl.value = '';
+        document.getElementById('lbl-nip').textContent = 'NIP: ' + nip + ' • ' + akun.nama;
+        document.getElementById('login-box').style.display = 'none'; document.getElementById('main-app').style.display = 'flex';
+        setChatVisibility(true); muatDataPresensiDariStorage(); updateLinkDanRekap(); catatAkses('Login ke Super App'); resetGameAktif(); ensurePdfLibs();
+      });
     }
 
     function keluarApp() {
