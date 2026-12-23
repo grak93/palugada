@@ -292,7 +292,7 @@
             <h2>Dashboard SDM (Apps Script)</h2>
             <p class="lead">Tampilan Web App Google Apps Script. Jika blank atau minta izin akun, gunakan tombol Buka di Tab Baru.</p>
             <div class="row">
-              <a class="btn" href="https://script.google.com/macros/s/AKfycbz59H1j5bw489HBRybgNyuIoJxaJY7dVD-dSGM3hssdWdMJfNdL4SxF9eTrGBQBar3S/exec" target="_blank" rel="noopener">Buka di Tab Baru</a>
+              <a class="btn" id="btn-buka-dashboard" href="https://script.google.com/macros/s/AKfycbztkTNRCNmpHg1hLSJDDKBY3mdPhyVaZUy4nI3Ofh9EM3pnOQMkl-AbMtzskmXmTl5E/exec" target="_blank" rel="noopener">Buka di Tab Baru</a>
               <button type="button" class="btn btn-sec" onclick="muatUlangDashboard()">Muat Ulang Preview</button>
             </div>
             <iframe id="iframe-dashboard" src="about:blank" style="width:100%;height:72vh;min-height:520px;border:1px solid var(--border-subtle);border-radius:12px;background:#071022;" loading="lazy"></iframe>
@@ -557,6 +557,8 @@
       '199505212025212057': { nama: 'MEISITA LORENSA, SM', pass: 'M3j!cF5dN8' }
     };
 
+    var DASHBOARD_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbztkTNRCNmpHg1hLSJDDKBY3mdPhyVaZUy4nI3Ofh9EM3pnOQMkl-AbMtzskmXmTl5E/exec';
+    // Tetap arahkan ke deployment Web App yang menjalankan Code.gs TeamChat + get_pass/set_pass/reset_pass:
     var CHAT_API_URL = 'https://script.google.com/macros/s/AKfycbz59H1j5bw489HBRybgNyuIoJxaJY7dVD-dSGM3hssdWdMJfNdL4SxF9eTrGBQBar3S/exec';
     var DEFAULT_PASSWORD = 'pegawaitvri';
     var STORAGE_PASS_KEY = 'superapp_user_pass_v1';
@@ -625,9 +627,9 @@
       alert('Password direset ke default: pegawaitvri');
     }
 
-    var DASHBOARD_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz59H1j5bw489HBRybgNyuIoJxaJY7dVD-dSGM3hssdWdMJfNdL4SxF9eTrGBQBar3S/exec';
-
     function muatUlangDashboard() {
+      var linkBtn = document.getElementById('btn-buka-dashboard');
+      if (linkBtn) linkBtn.href = DASHBOARD_APPS_SCRIPT_URL;
       var frame = document.getElementById('iframe-dashboard');
       if (frame) frame.src = DASHBOARD_APPS_SCRIPT_URL;
       catatAkses('Muat ulang Dashboard SDM');
@@ -967,7 +969,12 @@
       document.querySelectorAll('.menu-btn').forEach(function (m) { m.classList.remove('active'); });
       document.getElementById('tool-' + tool).classList.add('active');
       if (btn) btn.classList.add('active');
-      if (tool === 'dashboard') { var frame = document.getElementById('iframe-dashboard'); if (frame && (!frame.src || frame.src === 'about:blank')) frame.src = DASHBOARD_APPS_SCRIPT_URL; }
+      if (tool === 'dashboard') {
+        var linkBtn = document.getElementById('btn-buka-dashboard');
+        if (linkBtn) linkBtn.href = DASHBOARD_APPS_SCRIPT_URL;
+        var frame = document.getElementById('iframe-dashboard');
+        if (frame && (!frame.src || frame.src === 'about:blank')) frame.src = DASHBOARD_APPS_SCRIPT_URL;
+      }
       if (tool === 'presensi') { muatDataPresensiDariStorage(); updateLinkDanRekap(); }
       catatAkses('Buka modul ' + tool);
     }
