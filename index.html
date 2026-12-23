@@ -763,6 +763,7 @@
     var STORAGE_SESI_KEY = 'superapp_presensi_sesi_v1';
     var presensiChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('superapp_presensi_channel') : null;
 
+    var CHAT_API_URL = 'https://script.google.com/macros/s/AKfycbz59H1j5bw489HBRybgNyuIoJxaJY7dVD-dSGM3hssdWdMJfNdL4SxF9eTrGBQBar3S/exec';
     var STORAGE_CHAT_KEY = 'superapp_team_chat_v1';
     var chatChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('superapp_team_chat_channel') : null;
     var chatMessages = [];
@@ -770,6 +771,7 @@
     var chatUnread = 0;
     var chatRecorder = null;
     var chatChunks = [];
+    var chatPollTimer = null;
 
     var nipAktif = '';
     var logAkses = [];
@@ -805,7 +807,11 @@
         fab.style.display = 'flex';
         muatChatDariStorage();
         renderChatMessages();
+        ambilChatDariServer();
+        if (chatPollTimer) clearInterval(chatPollTimer);
+        if (CHAT_API_URL) chatPollTimer = setInterval(ambilChatDariServer, 4000);
       } else {
+        if (chatPollTimer) { clearInterval(chatPollTimer); chatPollTimer = null; }
         fab.style.display = 'none';
         drawer.style.display = 'none';
         chatUnread = 0;
@@ -840,6 +846,47 @@
       }
     }
 
+    function gabungPesanChat(serverMsgs) {
+      if (!Array.isArray(serverMsgs) || !serverMsgs.length) return false;
+      var seen = {};
+      var merged = [];
+      var adaBaru = false;
+      var lamaIds = {};
+      chatMessages.forEach(function (m) {
+        var k = m.id || (m.nip + '|' + m.waktu + '|' + m.text);
+        lamaIds[k] = true;
+      });
+      serverMsgs.concat(chatMessages).forEach(function (m) {
+        var k = m.id || (m.nip + '|' + m.waktu + '|' + m.text);
+        if (!seen[k]) {
+          seen[k] = true;
+          merged.push(m);
+          if (!lamaIds[k] && m.nip !== nipAktif) adaBaru = true;
+        }
+      });
+      chatMessages = merged.slice(-80);
+      simpanChatKeStorage();
+      return adaBaru;
+    }
+
+    function ambilChatDariServer() {
+      if (!CHAT_API_URL || !nipAktif) return;
+      fetch(CHAT_API_URL, { method: 'GET' })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (res && res.ok && Array.isArray(res.messages)) {
+            var adaBaru = gabungPesanChat(res.messages);
+            renderChatMessages();
+            var drawer = document.getElementById('chat-drawer');
+            if (adaBaru && drawer && drawer.style.display !== 'flex') {
+              chatUnread += 1;
+              updateChatBadge();
+            }
+          }
+        })
+        .catch(function () {});
+    }
+
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, function (m) {
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
@@ -856,17 +903,20 @@
       box.innerHTML = chatMessages.map(function (m) {
         var isMe = m.nip === nipAktif;
         var mediaHtml = '';
-        if (m.attachment && m.attachment.dataUrl) {
+        if (m.attachment && (m.attachment.dataUrl || m.attachment.url)) {
+          var src = m.attachment.dataUrl || m.attachment.url;
           var mime = m.attachment.mime || '';
           var safeName = escapeHtml(m.attachment.name || 'lampiran');
-          if (mime.indexOf('image/') === 0) {
-            mediaHtml = '<img src="' + m.attachment.dataUrl + '" alt="' + safeName + '" class="chat-media-img" />';
+          if (m.attachment.url && !m.attachment.dataUrl) {
+            mediaHtml = '<a href="' + escapeHtml(m.attachment.url) + '" target="_blank" rel="noopener" class="chat-file-chip">📎 ' + safeName + '</a>';
+          } else if (mime.indexOf('image/') === 0) {
+            mediaHtml = '<img src="' + src + '" alt="' + safeName + '" class="chat-media-img" />';
           } else if (mime.indexOf('video/') === 0) {
-            mediaHtml = '<video src="' + m.attachment.dataUrl + '" controls class="chat-media-vid"></video>';
+            mediaHtml = '<video src="' + src + '" controls class="chat-media-vid"></video>';
           } else if (mime.indexOf('audio/') === 0) {
-            mediaHtml = '<audio src="' + m.attachment.dataUrl + '" controls class="chat-media-aud"></audio>';
+            mediaHtml = '<audio src="' + src + '" controls class="chat-media-aud"></audio>';
           } else {
-            mediaHtml = '<a href="' + m.attachment.dataUrl + '" download="' + safeName + '" class="chat-file-chip">📄 ' + safeName + '</a>';
+            mediaHtml = '<a href="' + src + '" download="' + safeName + '" class="chat-file-chip">📄 ' + safeName + '</a>';
           }
         }
         return '<div class="chat-msg ' + (isMe ? 'me' : 'peer') + '">' +
@@ -920,6 +970,7 @@
 
       var akun = ADMIN_USERS[nipAktif];
       var msg = {
+        id: 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
         nip: nipAktif,
         sender: akun ? akun.nama : ('NIP ' + nipAktif),
         text: text,
@@ -931,9 +982,18 @@
       renderChatMessages();
       if (chatChannel) chatChannel.postMessage({ type: 'CHAT_NEW', nip: nipAktif });
 
+      if (CHAT_API_URL) {
+        fetch(CHAT_API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(msg)
+        }).catch(function () {});
+      }
+
       inp.value = '';
       setChatAttachment(null);
-      document.getElementById('chat-status-lbl').textContent = 'Terkirim • Drop foto, suara, video, atau file';
+      document.getElementById('chat-status-lbl').textContent = CHAT_API_URL ? 'Terkirim • Sinkron tim aktif' : 'Terkirim • Drop foto, suara, video, atau file';
     }
 
     (function initChatWidget() {
@@ -957,6 +1017,7 @@
             chatUnread = 0;
             updateChatBadge();
             renderChatMessages();
+            ambilChatDariServer();
             if (textInp) textInp.focus();
           }
         });
