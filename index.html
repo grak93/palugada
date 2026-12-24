@@ -102,11 +102,28 @@
     .menu-btn.active { background: linear-gradient(90deg, rgba(37, 99, 235, 0.32), rgba(34, 211, 238, 0.16)); border-color: rgba(34, 211, 238, 0.45); color: #ffffff; font-weight: 600; box-shadow: 0 0 16px rgba(34, 211, 238, 0.12); }
 
     main { flex: 1; padding: 20px; }
-    .tool-box { display: none; max-width: 1000px; }
+    .tool-box { display: none; max-width: 1060px; }
     .tool-box.active { display: block; }
     .panel { background: var(--bg-card); backdrop-filter: blur(14px); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 20px; margin-bottom: 16px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35); }
     .panel h2 { font-size: 17px; font-weight: 700; margin-bottom: 4px; color: #f8fafc; letter-spacing: 0.2px; }
     .panel p.lead { font-size: 12px; color: var(--text-muted); margin-bottom: 16px; }
+
+    /* Slide Studio (Canva-like) */
+    .slide-studio-shell { display: grid; grid-template-columns: 245px 1fr; gap: 14px; }
+    .slide-tpl-sidebar { background: rgba(9, 14, 28, 0.85); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 12px; max-height: 620px; overflow-y: auto; }
+    .slide-tpl-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
+    .slide-tpl-card { text-align: left; background: rgba(17, 26, 48, 0.9); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 10px; cursor: pointer; color: #f8fafc; transition: 0.15s; }
+    .slide-tpl-card:hover, .slide-tpl-card.active { border-color: var(--accent-cyan); box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.35); }
+    .slide-tpl-mini { height: 42px; border-radius: 6px; margin-bottom: 6px; padding: 6px; font-size: 9px; font-weight: 700; display: flex; align-items: flex-end; }
+    .slide-canvas-wrap { display: flex; flex-direction: column; gap: 12px; }
+    .slide-stage { aspect-ratio: 16 / 9; width: 100%; border-radius: 14px; padding: 28px; position: relative; overflow: hidden; border: 1px solid rgba(148, 163, 184, 0.25); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; justify-content: space-between; }
+    .slide-stage.fullscreen-mode { position: fixed; inset: 0; z-index: 999; border-radius: 0; aspect-ratio: auto; padding: 48px; }
+    .slide-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+    .slide-kpi-box { padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); }
+    .slide-thumbs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .slide-thumb { min-width: 132px; aspect-ratio: 16 / 9; border-radius: 8px; padding: 8px; font-size: 10px; cursor: pointer; border: 2px solid transparent; flex-shrink: 0; display: flex; flex-direction: column; justify-content: space-between; }
+    .slide-thumb.active { border-color: var(--accent-cyan); }
+    .slide-editor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
     .digika-sheet { background: #f8fafc; color: #0f172a; border-radius: 14px; border: 1px solid #cbd5e1; overflow: hidden; box-shadow: 0 16px 38px rgba(0, 0, 0, 0.42); }
     .digika-banner { background: linear-gradient(90deg, #0f294a 0%, #1d4ed8 65%, #0284c7 100%); color: #ffffff; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -211,6 +228,9 @@
     .chat-tool-btn.rec { background: rgba(220, 38, 38, 0.85); border-color: #fca5a5; color: #fff; }
     .chat-send-btn { background: linear-gradient(135deg, #06b6d4, #2563eb); color: #fff; border: none; border-radius: 10px; padding: 0 13px; height: 36px; font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
 
+    @media (max-width: 860px) {
+      .slide-studio-shell, .slide-editor-grid { grid-template-columns: 1fr; }
+    }
     @media (max-width: 720px) {
       .body-wrap { flex-direction: column; }
       aside { width: 100%; border-right: none; border-bottom: 1px solid var(--border-subtle); flex-direction: row; flex-wrap: wrap; }
@@ -221,8 +241,9 @@
     @media print {
       body { background: #ffffff !important; background-image: none !important; color: #0f172a !important; }
       header, aside, #login-box, .sa-footer-slim, #chat-fab, #chat-drawer, .digika-banner-tag, .digika-section:nth-of-type(1),
-      .row, .digika-info, .digika-rekap-box, th:last-child, td:last-child, .digika-del-btn { display: none !important; }
-      #main-app, .body-wrap, main, #tool-presensi, .digika-sheet, .digika-body, .digika-section:nth-of-type(2) {
+      .row, .digika-info, .digika-rekap-box, th:last-child, td:last-child, .digika-del-btn,
+      .slide-tpl-sidebar, .slide-thumbs, #tool-slide .panel:last-child, #slide-exit-fs { display: none !important; }
+      #main-app, .body-wrap, main, #tool-presensi, #tool-slide.active, .digika-sheet, .digika-body, .digika-section:nth-of-type(2) {
         display: block !important; margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: 100% !important;
         box-shadow: none !important; border: none !important; background: #ffffff !important;
       }
@@ -289,6 +310,7 @@
         <button type="button" class="menu-btn" onclick="bukaTool('presensi', this)">Presensi Rapat (Admin)</button>
         <button type="button" class="menu-btn" onclick="bukaTool('game', this)">Mini-Game</button>
         <button type="button" class="menu-btn" onclick="bukaTool('log', this)">Log Akses</button>
+        <button type="button" class="menu-btn" onclick="bukaTool('slide', this)">Slide Studio</button>
       </aside>
 
       <main>
@@ -499,6 +521,64 @@
               <button type="button" class="btn btn-sec" onclick="hapusLog()">Hapus Log</button>
             </div>
             <ul class="items" id="log-list"></ul>
+          </div>
+        </div>
+
+        <div id="tool-slide" class="tool-box">
+          <div class="panel">
+            <h2>Slide Studio (Mode Template)</h2>
+            <p class="lead">Pilih template ala Canva, edit isi slide, tambah halaman, lalu presentasikan atau simpan ke PDF.</p>
+
+            <div class="row">
+              <select id="slide-kategori-filter" class="inline-input" onchange="renderGaleriTemplateSlide()">
+                <option value="semua">Semua Kategori (8 Template)</option>
+                <option value="laporan">Laporan & Rekap</option>
+                <option value="editorial">Editorial & Brand</option>
+                <option value="operasional">Rapat & Audit</option>
+              </select>
+              <button type="button" class="btn" onclick="tambahSlideBaru()">+ Slide Baru</button>
+              <button type="button" class="btn btn-sec" onclick="duplikatSlideAktif()">Duplikat</button>
+              <button type="button" class="btn btn-sec" onclick="hapusSlideAktif()">Hapus Slide</button>
+              <button type="button" class="btn btn-sec" onclick="togglePresentasiSlide()">Presentasi</button>
+              <button type="button" class="btn btn-sec" onclick="window.print()">Export PDF</button>
+            </div>
+
+            <div class="slide-studio-shell">
+              <div class="slide-tpl-sidebar">
+                <strong style="font-size:12px;color:#67e8f9;">GALERI TEMPLATE</strong>
+                <div class="slide-tpl-grid" id="slide-tpl-grid"></div>
+              </div>
+
+              <div class="slide-canvas-wrap">
+                <div class="slide-stage" id="slide-stage">
+                  <button type="button" class="sm-btn" id="slide-exit-fs" style="display:none;position:absolute;top:16px;right:16px;" onclick="togglePresentasiSlide()">Keluar Fullscreen (ESC)</button>
+                  <div>
+                    <div id="slide-badge" style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:0.85;"></div>
+                    <h3 id="slide-view-judul" style="font-size:26px;margin-top:6px;"></h3>
+                    <p id="slide-view-sub" style="font-size:13px;opacity:0.85;margin-top:4px;"></p>
+                  </div>
+                  <div id="slide-view-body"></div>
+                  <div style="display:flex;justify-content:space-between;font-size:11px;opacity:0.75;">
+                    <span id="slide-view-footer">DATA • Workspace Utilitas</span>
+                    <span id="slide-view-num">1 / 1</span>
+                  </div>
+                </div>
+
+                <div class="slide-thumbs" id="slide-thumbs"></div>
+
+                <div class="panel" style="padding:14px;margin-bottom:0;">
+                  <div class="slide-editor-grid">
+                    <input type="text" id="slide-inp-badge" placeholder="Label / Tag (mis. REKAP SATKER)" oninput="updateSlideAktif()" />
+                    <input type="text" id="slide-inp-judul" placeholder="Judul Slide" oninput="updateSlideAktif()" />
+                    <input type="text" id="slide-inp-sub" placeholder="Subjudul / Periode" oninput="updateSlideAktif()" />
+                    <input type="text" id="slide-inp-kpi" placeholder="KPI (format: 5.831|3.278|2.360)" oninput="updateSlideAktif()" />
+                  </div>
+                  <div class="row" style="margin-top:10px;margin-bottom:0;">
+                    <input type="text" id="slide-inp-poin" placeholder="Poin isi (pisahkan dengan titik koma ;)" style="flex:1;" oninput="updateSlideAktif()" />
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </main>
@@ -720,6 +800,147 @@
 
     var padelRafId = null, padelKeys = {}, padelModeLawan = '2p', padelTargetPoin = 7, padelState = null;
     var historiGame = { memory: [], kuis: [], hitung: [], padel: [] };
+
+    /* Slide Studio */
+    var SLIDE_TEMPLATES = [
+      { id: 'exec-navy', nama: 'Executive Navy', kat: 'laporan', layout: 'kpi', bg: 'linear-gradient(135deg,#0f172a,#1e3a8a)', fg: '#f8fafc', badge: 'REKAP NASIONAL', judul: 'Rekapitulasi Pegawai LPP TVRI', sub: 'Cakupan 43 Satker • Sinkronisasi Data', kpi: '5.831|3.278|2.360', poin: 'PNS aktif 56,2%;PPPK 40,5%;Kontrak 3,1%' },
+      { id: 'pepes-terracotta', nama: 'Pepes Terracotta', kat: 'editorial', layout: 'split', bg: 'linear-gradient(135deg,#431407,#9a3412)', fg: '#fff7ed', badge: 'DATA', judul: 'Sorotan Kualitas Data', sub: 'Audit kelengkapan & validasi NIP', kpi: '43|94,6%|0', poin: 'Satker terpantau;Kehadiran harian;Anomali tertangani' },
+      { id: 'paper-editorial', nama: 'Paper Editorial', kat: 'editorial', layout: 'list', bg: '#f4f1ea', fg: '#1e2421', badge: 'RINGKASAN EKSEKUTIF', judul: 'Agenda & Keputusan Rapat', sub: 'Catatan tindak lanjut unit kerja', kpi: '3|12|100%', poin: 'Finalisasi rekap bulanan;Verifikasi berkas PPPK;Jadwal sinkron SIMPEG' },
+      { id: 'forest-sage', nama: 'Forest & Sage', kat: 'laporan', layout: 'kpi', bg: 'linear-gradient(135deg,#0f2922,#2f5d50)', fg: '#ecfdf5', badge: 'MONITORING', judul: 'Sebaran Jabatan & Gender', sub: 'Proporsi L/P dan jenjang pendidikan', kpi: '3.789|2.042|5.831', poin: 'Laki-laki 65%;Perempuan 35%;Dominasi JFT & Pelaksana' },
+      { id: 'cobalt-chalk', nama: 'Cobalt Chalk', kat: 'operasional', layout: 'split', bg: 'linear-gradient(135deg,#eff6ff,#dbeafe)', fg: '#0f172a', badge: 'AUDIT BERKAS', judul: 'Checklist Kelengkapan Arsip', sub: 'SK, kontrak, sertifikat, dan HUKDIS', kpi: '98%|14|2', poin: 'Dokumen terverifikasi;Perlu pembaruan;Menunggu tanda tangan' },
+      { id: 'cyber-slate', nama: 'Cyber Slate', kat: 'laporan', layout: 'kpi', bg: 'linear-gradient(135deg,#060913,#162647)', fg: '#f1f5f9', badge: 'DASHBOARD', judul: 'Tren Masa Kerja & Usia', sub: 'Pemetaan regenerasi SDM', kpi: '4.671|976|492', poin: 'Masa kerja <10 th;Usia 50+ tahun;30+ tahun mengabdi' },
+      { id: 'sunset-card', nama: 'Warm Amber', kat: 'editorial', layout: 'list', bg: 'linear-gradient(135deg,#291d0e,#b45309)', fg: '#fef3c7', badge: 'HIGHLIGHT', judul: 'Pencapaian Tim Data', sub: 'Automasi sheet & dashboard internal', kpi: '100%|5|24/7', poin: 'Zero manual copy-paste;Akses berbasis NIP;Siap cetak PDF' },
+      { id: 'mono-archive', nama: 'Mono Archive', kat: 'operasional', layout: 'list', bg: 'linear-gradient(135deg,#18181b,#3f3f46)', fg: '#fafafa', badge: 'SOP INTERNAL', judul: 'Alur Koordinasi Satker', sub: 'Standar pelaporan lintas wilayah', kpi: 'Aceh|Jogja|Malut', poin: 'Input sheet satker;Review PIC regional;Publish rekap pusat' }
+    ];
+    var STORAGE_SLIDE_KEY = 'data_slide_studio_v1';
+    var slideDeck = [];
+    var slideAktifIdx = 0;
+    var templateAktifId = SLIDE_TEMPLATES[0].id;
+
+    function initSlideStudio() {
+      try {
+        var raw = localStorage.getItem(STORAGE_SLIDE_KEY);
+        slideDeck = raw ? JSON.parse(raw) : [];
+      } catch (e) { slideDeck = []; }
+      if (!Array.isArray(slideDeck) || !slideDeck.length) {
+        slideDeck = [Object.assign({}, SLIDE_TEMPLATES[0]), Object.assign({}, SLIDE_TEMPLATES[1])];
+      }
+      renderGaleriTemplateSlide();
+      renderSlideStudio();
+    }
+    function simpanSlideDeck() {
+      try { localStorage.setItem(STORAGE_SLIDE_KEY, JSON.stringify(slideDeck)); } catch (e) {}
+    }
+    function renderGaleriTemplateSlide() {
+      var kat = (document.getElementById('slide-kategori-filter') || {}).value || 'semua';
+      var grid = document.getElementById('slide-tpl-grid');
+      if (!grid) return;
+      var list = SLIDE_TEMPLATES.filter(function (t) { return kat === 'semua' || t.kat === kat; });
+      grid.innerHTML = list.map(function (t) {
+        var active = t.id === templateAktifId ? 'active' : '';
+        return '<button type="button" class="slide-tpl-card ' + active + '" onclick="terapkanTemplateSlide(\'' + t.id + '\')">' +
+          '<div class="slide-tpl-mini" style="background:' + t.bg + ';color:' + t.fg + ';">' + t.nama + '</div>' +
+          '<div style="font-size:11px;font-weight:700;">' + t.nama + '</div>' +
+          '<div style="font-size:10px;color:#94a3b8;">' + t.layout.toUpperCase() + '</div>' +
+          '</button>';
+      }).join('');
+    }
+    function terapkanTemplateSlide(id) {
+      var tpl = SLIDE_TEMPLATES.find(function (t) { return t.id === id; });
+      if (!tpl) return;
+      templateAktifId = id;
+      var cur = slideDeck[slideAktifIdx] || {};
+      slideDeck[slideAktifIdx] = Object.assign({}, tpl, {
+        judul: cur.judul || tpl.judul,
+        sub: cur.sub || tpl.sub,
+        poin: cur.poin || tpl.poin,
+        kpi: cur.kpi || tpl.kpi
+      });
+      simpanSlideDeck();
+      renderGaleriTemplateSlide();
+      renderSlideStudio();
+    }
+    function tambahSlideBaru() {
+      var base = SLIDE_TEMPLATES[slideDeck.length % SLIDE_TEMPLATES.length];
+      slideDeck.push(Object.assign({}, base, { judul: 'Slide ' + (slideDeck.length + 1) }));
+      slideAktifIdx = slideDeck.length - 1;
+      simpanSlideDeck();
+      renderSlideStudio();
+    }
+    function duplikatSlideAktif() {
+      if (!slideDeck.length) return;
+      var copy = Object.assign({}, slideDeck[slideAktifIdx]);
+      slideDeck.splice(slideAktifIdx + 1, 0, copy);
+      slideAktifIdx += 1;
+      simpanSlideDeck();
+      renderSlideStudio();
+    }
+    function hapusSlideAktif() {
+      if (slideDeck.length <= 1) return;
+      slideDeck.splice(slideAktifIdx, 1);
+      slideAktifIdx = Math.max(0, slideAktifIdx - 1);
+      simpanSlideDeck();
+      renderSlideStudio();
+    }
+    function updateSlideAktif() {
+      var s = slideDeck[slideAktifIdx];
+      if (!s) return;
+      s.badge = document.getElementById('slide-inp-badge').value;
+      s.judul = document.getElementById('slide-inp-judul').value;
+      s.sub = document.getElementById('slide-inp-sub').value;
+      s.kpi = document.getElementById('slide-inp-kpi').value;
+      s.poin = document.getElementById('slide-inp-poin').value;
+      simpanSlideDeck();
+      renderSlideStageOnly();
+      renderSlideThumbs();
+    }
+    function renderSlideStageOnly() {
+      var s = slideDeck[slideAktifIdx];
+      if (!s) return;
+      var stage = document.getElementById('slide-stage');
+      stage.style.background = s.bg;
+      stage.style.color = s.fg;
+      document.getElementById('slide-badge').textContent = s.badge || '';
+      document.getElementById('slide-view-judul').textContent = s.judul || '';
+      document.getElementById('slide-view-sub').textContent = s.sub || '';
+      document.getElementById('slide-view-num').textContent = (slideAktifIdx + 1) + ' / ' + slideDeck.length;
+
+      var kpis = (s.kpi || '').split('|').slice(0, 3);
+      var poins = (s.poin || '').split(';').map(function (p) { return p.trim(); }).filter(Boolean);
+      var kpiHtml = '<div class="slide-kpis">' + kpis.map(function (val, i) {
+        return '<div class="slide-kpi-box"><div style="font-size:10px;opacity:0.75;">METRIK ' + (i + 1) + '</div><div style="font-size:20px;font-weight:800;">' + escapeHtml(val) + '</div></div>';
+      }).join('') + '</div>';
+      var listHtml = '<ul style="margin-top:12px;padding-left:18px;font-size:13px;line-height:1.6;">' + poins.map(function (p) { return '<li>' + escapeHtml(p) + '</li>'; }).join('') + '</ul>';
+      document.getElementById('slide-view-body').innerHTML = (s.layout === 'list' ? listHtml : kpiHtml + listHtml);
+    }
+    function renderSlideThumbs() {
+      var wrap = document.getElementById('slide-thumbs');
+      if (!wrap) return;
+      wrap.innerHTML = slideDeck.map(function (s, idx) {
+        return '<button type="button" class="slide-thumb ' + (idx === slideAktifIdx ? 'active' : '') + '" style="background:' + s.bg + ';color:' + s.fg + ';" onclick="slideAktifIdx=' + idx + ';renderSlideStudio();">' +
+          '<span style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + (idx + 1) + '. ' + escapeHtml(s.judul || 'Slide') + '</span>' +
+          '<span style="opacity:0.75;">' + escapeHtml(s.nama || '') + '</span>' +
+          '</button>';
+      }).join('');
+    }
+    function renderSlideStudio() {
+      var s = slideDeck[slideAktifIdx];
+      if (!s) return;
+      templateAktifId = s.id || templateAktifId;
+      document.getElementById('slide-inp-badge').value = s.badge || '';
+      document.getElementById('slide-inp-judul').value = s.judul || '';
+      document.getElementById('slide-inp-sub').value = s.sub || '';
+      document.getElementById('slide-inp-kpi').value = s.kpi || '';
+      document.getElementById('slide-inp-poin').value = s.poin || '';
+      renderSlideStageOnly();
+      renderSlideThumbs();
+    }
+    function togglePresentasiSlide() {
+      var stage = document.getElementById('slide-stage');
+      var exitBtn = document.getElementById('slide-exit-fs');
+      var isFs = stage.classList.toggle('fullscreen-mode');
+      exitBtn.style.display = isFs ? 'inline-flex' : 'none';
+    }
 
     function setChatVisibility(visible) {
       var fab = document.getElementById('chat-fab');
@@ -980,6 +1201,7 @@
         if (frame && (!frame.src || frame.src === 'about:blank')) frame.src = DASHBOARD_APPS_SCRIPT_URL;
       }
       if (tool === 'presensi') { muatDataPresensiDariStorage(); updateLinkDanRekap(); }
+      if (tool === 'slide') { renderSlideStudio(); }
       catatAkses('Buka modul ' + tool);
     }
 
@@ -1054,7 +1276,18 @@
       if (e.key === STORAGE_CHAT_KEY && nipAktif) { muatChatDariStorage(); renderChatMessages(); }
     });
     if (presensiChannel) { presensiChannel.onmessage = function (ev) { if (ev && ev.data && ev.data.type === 'PRESENSI_UPDATED') { muatDataPresensiDariStorage(); updateLinkDanRekap(); } }; }
-    window.addEventListener('keydown', function (e) { if (modeGameAktif === 'padel' && gameSedangJalan && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].indexOf(e.code) > -1) e.preventDefault(); padelKeys[e.code] = true; });
+    window.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        var stage = document.getElementById('slide-stage');
+        var exitBtn = document.getElementById('slide-exit-fs');
+        if (stage && stage.classList.contains('fullscreen-mode')) {
+          stage.classList.remove('fullscreen-mode');
+          if (exitBtn) exitBtn.style.display = 'none';
+        }
+      }
+      if (modeGameAktif === 'padel' && gameSedangJalan && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].indexOf(e.code) > -1) e.preventDefault();
+      padelKeys[e.code] = true;
+    });
     window.addEventListener('keyup', function (e) { padelKeys[e.code] = false; });
 
     document.getElementById('btn-login').addEventListener('click', masukApp);
@@ -1075,7 +1308,7 @@
       } catch (e) {}
       try {
         buatCaptcha();
-        muatDataPresensiDariStorage(); updateLinkDanRekap(); renderLog(); renderHistoriGame();
+        muatDataPresensiDariStorage(); updateLinkDanRekap(); renderLog(); renderHistoriGame(); initSlideStudio();
       } catch (e) {
         var errEl = document.getElementById('login-err');
         if (errEl) errEl.textContent = 'Peringatan storage: ' + (e && e.message ? e.message : e);
