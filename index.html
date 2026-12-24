@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Super App — Admin & Tools Mandiri</title>
+  <title>DATA BY PEPES PEDA & Tools Mandiri</title>
   <style>
     :root {
       --bg-base: #060913;
@@ -232,7 +232,7 @@
   <div id="login-box">
     <div class="card-login">
       <div class="brand">
-        <div class="badge">⚡</div>
+        <div class="badge">🐟</div>
         <div class="brand-title">
           <h2>Portal Login Admin</h2>
           <p>Workspace Utilitas</p>
@@ -263,9 +263,9 @@
   <div id="main-app">
     <header>
       <div class="brand" style="margin-bottom: 0;">
-        <div class="badge">⚡</div>
+        <div class="badge">🐟</div>
         <div class="brand-title">
-          <h1>SUPER APP — ADMIN</h1>
+          <h1>DATA BY PEPES PEDA</h1>
           <p>Workspace Utilitas</p>
         </div>
       </div>
@@ -279,7 +279,7 @@
 
     <div class="body-wrap">
       <aside>
-        <button type="button" class="menu-btn" onclick="bukaTool('dashboard', this)">Dashboard SDM</button>
+        <button type="button" class="menu-btn" onclick="bukaTool('dashboard', this)">Dashboard Data</button>
         <button type="button" class="menu-btn active" onclick="bukaTool('pdf', this)">Alat PDF</button>
         <button type="button" class="menu-btn" onclick="bukaTool('presensi', this)">Presensi Rapat (Admin)</button>
         <button type="button" class="menu-btn" onclick="bukaTool('game', this)">Mini-Game</button>
@@ -289,7 +289,7 @@
       <main>
         <div id="tool-dashboard" class="tool-box">
           <div class="panel">
-            <h2>Dashboard SDM (Apps Script)</h2>
+            <h2>Dashboard Data (Apps Script)</h2>
             <p class="lead">Tampilan Web App Google Apps Script. Jika blank atau minta izin akun, gunakan tombol Buka di Tab Baru.</p>
             <div class="row">
               <a class="btn" id="btn-buka-dashboard" href="https://script.google.com/macros/s/AKfycbztkTNRCNmpHg1hLSJDDKBY3mdPhyVaZUy4nI3Ofh9EM3pnOQMkl-AbMtzskmXmTl5E/exec" target="_blank" rel="noopener">Buka di Tab Baru</a>
@@ -558,7 +558,6 @@
     };
 
     var DASHBOARD_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbztkTNRCNmpHg1hLSJDDKBY3mdPhyVaZUy4nI3Ofh9EM3pnOQMkl-AbMtzskmXmTl5E/exec';
-    // Tetap arahkan ke deployment Web App yang menjalankan Code.gs TeamChat + get_pass/set_pass/reset_pass:
     var CHAT_API_URL = 'https://script.google.com/macros/s/AKfycbz59H1j5bw489HBRybgNyuIoJxaJY7dVD-dSGM3hssdWdMJfNdL4SxF9eTrGBQBar3S/exec';
     var DEFAULT_PASSWORD = 'pegawaitvri';
     var STORAGE_PASS_KEY = 'superapp_user_pass_v1';
@@ -632,7 +631,7 @@
       if (linkBtn) linkBtn.href = DASHBOARD_APPS_SCRIPT_URL;
       var frame = document.getElementById('iframe-dashboard');
       if (frame) frame.src = DASHBOARD_APPS_SCRIPT_URL;
-      catatAkses('Muat ulang Dashboard SDM');
+      catatAkses('Muat ulang Dashboard Data');
     }
 
     var captchaCode = '';
