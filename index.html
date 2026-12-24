@@ -60,12 +60,12 @@
     .form-group { margin-bottom: 13px; }
     .label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
     .form-group label { font-size: 12px; color: #cbd5e1; font-weight: 600; letter-spacing: 0.3px; }
-    input, select {
+    input, select, textarea {
       width: 100%; background: var(--bg-input); color: #f8fafc;
       border: 1px solid var(--border-subtle);
       border-radius: 10px; padding: 10px 12px; font-size: 13px; outline: none; transition: 0.2s;
     }
-    input:focus, select:focus { border-color: var(--accent-cyan); box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.15); }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent-cyan); box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.15); }
     .captcha-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
     #captcha-canvas { flex: 1; height: 44px; border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.35); background: #071022; display: block; }
     .captcha-refresh { background: rgba(30, 41, 59, 0.85); color: #67e8f9; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 10px; padding: 10px 12px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: 0.2s; }
@@ -102,28 +102,36 @@
     .menu-btn.active { background: linear-gradient(90deg, rgba(37, 99, 235, 0.32), rgba(34, 211, 238, 0.16)); border-color: rgba(34, 211, 238, 0.45); color: #ffffff; font-weight: 600; box-shadow: 0 0 16px rgba(34, 211, 238, 0.12); }
 
     main { flex: 1; padding: 20px; }
-    .tool-box { display: none; max-width: 1060px; }
+    .tool-box { display: none; max-width: 1140px; }
     .tool-box.active { display: block; }
     .panel { background: var(--bg-card); backdrop-filter: blur(14px); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 20px; margin-bottom: 16px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35); }
     .panel h2 { font-size: 17px; font-weight: 700; margin-bottom: 4px; color: #f8fafc; letter-spacing: 0.2px; }
     .panel p.lead { font-size: 12px; color: var(--text-muted); margin-bottom: 16px; }
 
-    /* Slide Studio (Canva-like) */
-    .slide-studio-shell { display: grid; grid-template-columns: 245px 1fr; gap: 14px; }
-    .slide-tpl-sidebar { background: rgba(9, 14, 28, 0.85); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 12px; max-height: 620px; overflow-y: auto; }
-    .slide-tpl-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
-    .slide-tpl-card { text-align: left; background: rgba(17, 26, 48, 0.9); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 10px; cursor: pointer; color: #f8fafc; transition: 0.15s; }
-    .slide-tpl-card:hover, .slide-tpl-card.active { border-color: var(--accent-cyan); box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.35); }
-    .slide-tpl-mini { height: 42px; border-radius: 6px; margin-bottom: 6px; padding: 6px; font-size: 9px; font-weight: 700; display: flex; align-items: flex-end; }
-    .slide-canvas-wrap { display: flex; flex-direction: column; gap: 12px; }
-    .slide-stage { aspect-ratio: 16 / 9; width: 100%; border-radius: 14px; padding: 28px; position: relative; overflow: hidden; border: 1px solid rgba(148, 163, 184, 0.25); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; justify-content: space-between; }
-    .slide-stage.fullscreen-mode { position: fixed; inset: 0; z-index: 999; border-radius: 0; aspect-ratio: auto; padding: 48px; }
-    .slide-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
-    .slide-kpi-box { padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); }
-    .slide-thumbs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
-    .slide-thumb { min-width: 132px; aspect-ratio: 16 / 9; border-radius: 8px; padding: 8px; font-size: 10px; cursor: pointer; border: 2px solid transparent; flex-shrink: 0; display: flex; flex-direction: column; justify-content: space-between; }
-    .slide-thumb.active { border-color: var(--accent-cyan); }
-    .slide-editor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    /* Slide Studio — Canva Mode + Tanya AI */
+    .canva-shell { display: grid; grid-template-columns: 72px 260px 1fr; gap: 12px; min-height: 600px; }
+    .canva-rail { background: rgba(9, 14, 28, 0.92); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; }
+    .canva-rail-btn { background: transparent; border: 1px solid transparent; color: #cbd5e1; border-radius: 10px; padding: 9px 4px; font-size: 10px; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .canva-rail-btn.active, .canva-rail-btn:hover { background: rgba(34, 211, 238, 0.14); border-color: rgba(34, 211, 238, 0.45); color: #fff; }
+    .canva-drawer { background: rgba(9, 14, 28, 0.88); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 12px; max-height: 640px; overflow-y: auto; }
+    .canva-workspace { display: flex; flex-direction: column; gap: 10px; }
+    .canva-topbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; background: rgba(9, 14, 28, 0.85); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 8px 12px; }
+    .canva-stage-outer { background: #050811; border: 1px solid var(--border-subtle); border-radius: 14px; padding: 16px; display: flex; justify-content: center; align-items: center; overflow: auto; }
+    .canva-stage { width: 800px; max-width: 100%; aspect-ratio: 16 / 9; position: relative; border-radius: 12px; overflow: hidden; box-shadow: 0 22px 50px rgba(0, 0, 0, 0.6); user-select: none; transform-origin: center center; }
+    .canva-stage.fullscreen-mode { position: fixed; inset: 0; z-index: 999; width: 100vw; height: 100vh; max-width: none; aspect-ratio: auto; border-radius: 0; }
+    .cv-el { position: absolute; cursor: move; border: 1.5px solid transparent; border-radius: 8px; padding: 6px 10px; }
+    .cv-el:hover { border-color: rgba(34, 211, 238, 0.55); }
+    .cv-el.selected { border-color: #22d3ee; box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.4); }
+    .cv-resize { position: absolute; right: -5px; bottom: -5px; width: 12px; height: 12px; background: #22d3ee; border: 2px solid #060913; border-radius: 999px; cursor: nwse-resize; display: none; }
+    .cv-el.selected .cv-resize { display: block; }
+    .canva-inspector { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; background: rgba(9, 14, 28, 0.85); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 10px; }
+    .canva-thumbs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .canva-thumb { min-width: 140px; aspect-ratio: 16 / 9; border-radius: 8px; padding: 8px; font-size: 10px; cursor: pointer; border: 2px solid transparent; flex-shrink: 0; text-align: left; }
+    .canva-thumb.active { border-color: #22d3ee; }
+    .canva-tpl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .canva-tpl-btn { background: rgba(17, 26, 48, 0.9); border: 1px solid var(--border-subtle); border-radius: 9px; padding: 6px; color: #f8fafc; cursor: pointer; text-align: left; }
+    .canva-tpl-btn:hover { border-color: #22d3ee; }
+    .canva-tpl-sw { height: 34px; border-radius: 6px; margin-bottom: 4px; }
 
     .digika-sheet { background: #f8fafc; color: #0f172a; border-radius: 14px; border: 1px solid #cbd5e1; overflow: hidden; box-shadow: 0 16px 38px rgba(0, 0, 0, 0.42); }
     .digika-banner { background: linear-gradient(90deg, #0f294a 0%, #1d4ed8 65%, #0284c7 100%); color: #ffffff; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -228,9 +236,7 @@
     .chat-tool-btn.rec { background: rgba(220, 38, 38, 0.85); border-color: #fca5a5; color: #fff; }
     .chat-send-btn { background: linear-gradient(135deg, #06b6d4, #2563eb); color: #fff; border: none; border-radius: 10px; padding: 0 13px; height: 36px; font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
 
-    @media (max-width: 860px) {
-      .slide-studio-shell, .slide-editor-grid { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 960px) { .canva-shell { grid-template-columns: 1fr; } .canva-inspector { grid-template-columns: 1fr 1fr; } }
     @media (max-width: 720px) {
       .body-wrap { flex-direction: column; }
       aside { width: 100%; border-right: none; border-bottom: 1px solid var(--border-subtle); flex-direction: row; flex-wrap: wrap; }
@@ -242,8 +248,8 @@
       body { background: #ffffff !important; background-image: none !important; color: #0f172a !important; }
       header, aside, #login-box, .sa-footer-slim, #chat-fab, #chat-drawer, .digika-banner-tag, .digika-section:nth-of-type(1),
       .row, .digika-info, .digika-rekap-box, th:last-child, td:last-child, .digika-del-btn,
-      .slide-tpl-sidebar, .slide-thumbs, #tool-slide .panel:last-child, #slide-exit-fs { display: none !important; }
-      #main-app, .body-wrap, main, #tool-presensi, #tool-slide.active, .digika-sheet, .digika-body, .digika-section:nth-of-type(2) {
+      .canva-rail, .canva-drawer, .canva-topbar, .canva-inspector, .canva-thumbs, #slide-exit-fs { display: none !important; }
+      #main-app, .body-wrap, main, #tool-presensi, #tool-slide.active, .canva-stage-outer, .canva-stage, .digika-sheet, .digika-body, .digika-section:nth-of-type(2) {
         display: block !important; margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: 100% !important;
         box-shadow: none !important; border: none !important; background: #ffffff !important;
       }
@@ -526,57 +532,67 @@
 
         <div id="tool-slide" class="tool-box">
           <div class="panel">
-            <h2>Slide Studio (Mode Template)</h2>
-            <p class="lead">Pilih template ala Canva, edit isi slide, tambah halaman, lalu presentasikan atau simpan ke PDF.</p>
-
-            <div class="row">
-              <select id="slide-kategori-filter" class="inline-input" onchange="renderGaleriTemplateSlide()">
-                <option value="semua">Semua Kategori (8 Template)</option>
-                <option value="laporan">Laporan & Rekap</option>
-                <option value="editorial">Editorial & Brand</option>
-                <option value="operasional">Rapat & Audit</option>
-              </select>
-              <button type="button" class="btn" onclick="tambahSlideBaru()">+ Slide Baru</button>
-              <button type="button" class="btn btn-sec" onclick="duplikatSlideAktif()">Duplikat</button>
-              <button type="button" class="btn btn-sec" onclick="hapusSlideAktif()">Hapus Slide</button>
-              <button type="button" class="btn btn-sec" onclick="togglePresentasiSlide()">Presentasi</button>
-              <button type="button" class="btn btn-sec" onclick="window.print()">Export PDF</button>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+              <div>
+                <h2>Slide Studio (Canva Mode + Tanya AI)</h2>
+                <p class="lead" style="margin-bottom:0;">Drag &amp; resize elemen bebas di kanvas, pilih template, atau prompt AI langsung jadi slide.</p>
+              </div>
+              <div class="row" style="margin-bottom:0;">
+                <button type="button" class="btn" onclick="tambahSlideKosong()">+ Slide</button>
+                <button type="button" class="btn btn-sec" onclick="duplikatSlideCanva()">Duplikat</button>
+                <button type="button" class="btn btn-sec" onclick="undoCanva()">Undo</button>
+                <button type="button" class="btn btn-sec" onclick="togglePresentasiSlide()">Presentasi</button>
+                <button type="button" class="btn btn-sec" onclick="window.print()">Export PDF</button>
+              </div>
             </div>
 
-            <div class="slide-studio-shell">
-              <div class="slide-tpl-sidebar">
-                <strong style="font-size:12px;color:#67e8f9;">GALERI TEMPLATE</strong>
-                <div class="slide-tpl-grid" id="slide-tpl-grid"></div>
+            <div class="canva-shell">
+              <div class="canva-rail">
+                <button type="button" class="canva-rail-btn active" data-tab="ai" onclick="bukaTabCanva('ai', this)">✨<span>Tanya AI</span></button>
+                <button type="button" class="canva-rail-btn" data-tab="tpl" onclick="bukaTabCanva('tpl', this)">🎨<span>Template</span></button>
+                <button type="button" class="canva-rail-btn" data-tab="teks" onclick="bukaTabCanva('teks', this)">T<span>Teks</span></button>
+                <button type="button" class="canva-rail-btn" data-tab="elemen" onclick="bukaTabCanva('elemen', this)">◆<span>Elemen</span></button>
+                <button type="button" class="canva-rail-btn" data-tab="bg" onclick="bukaTabCanva('bg', this)">▣<span>Latar</span></button>
               </div>
 
-              <div class="slide-canvas-wrap">
-                <div class="slide-stage" id="slide-stage">
-                  <button type="button" class="sm-btn" id="slide-exit-fs" style="display:none;position:absolute;top:16px;right:16px;" onclick="togglePresentasiSlide()">Keluar Fullscreen (ESC)</button>
-                  <div>
-                    <div id="slide-badge" style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:0.85;"></div>
-                    <h3 id="slide-view-judul" style="font-size:26px;margin-top:6px;"></h3>
-                    <p id="slide-view-sub" style="font-size:13px;opacity:0.85;margin-top:4px;"></p>
+              <div class="canva-drawer" id="canva-drawer"></div>
+
+              <div class="canva-workspace">
+                <div class="canva-topbar">
+                  <div class="row" style="margin-bottom:0;">
+                    <button type="button" class="sm-btn" onclick="geserSlideCanva(-1)">◀</button>
+                    <span id="canva-slide-counter" style="font-size:12px;font-weight:700;">1 / 1</span>
+                    <button type="button" class="sm-btn" onclick="geserSlideCanva(1)">▶</button>
                   </div>
-                  <div id="slide-view-body"></div>
-                  <div style="display:flex;justify-content:space-between;font-size:11px;opacity:0.75;">
-                    <span id="slide-view-footer">DATA • Workspace Utilitas</span>
-                    <span id="slide-view-num">1 / 1</span>
+                  <div class="row" style="margin-bottom:0;">
+                    <button type="button" class="sm-btn" onclick="ubahZoomCanva(-0.1)">-</button>
+                    <span id="canva-zoom-lbl" style="font-size:12px;">100%</span>
+                    <button type="button" class="sm-btn" onclick="ubahZoomCanva(0.1)">+</button>
+                    <button type="button" class="sm-btn" onclick="bawaKeDepanCanva()">Depan</button>
+                    <button type="button" class="sm-btn" onclick="hapusElemenCanva()">Hapus</button>
                   </div>
                 </div>
 
-                <div class="slide-thumbs" id="slide-thumbs"></div>
-
-                <div class="panel" style="padding:14px;margin-bottom:0;">
-                  <div class="slide-editor-grid">
-                    <input type="text" id="slide-inp-badge" placeholder="Label / Tag (mis. REKAP SATKER)" oninput="updateSlideAktif()" />
-                    <input type="text" id="slide-inp-judul" placeholder="Judul Slide" oninput="updateSlideAktif()" />
-                    <input type="text" id="slide-inp-sub" placeholder="Subjudul / Periode" oninput="updateSlideAktif()" />
-                    <input type="text" id="slide-inp-kpi" placeholder="KPI (format: 5.831|3.278|2.360)" oninput="updateSlideAktif()" />
-                  </div>
-                  <div class="row" style="margin-top:10px;margin-bottom:0;">
-                    <input type="text" id="slide-inp-poin" placeholder="Poin isi (pisahkan dengan titik koma ;)" style="flex:1;" oninput="updateSlideAktif()" />
+                <div class="canva-stage-outer">
+                  <div class="canva-stage" id="canva-stage">
+                    <button type="button" class="sm-btn" id="slide-exit-fs" style="display:none;position:fixed;top:16px;right:16px;z-index:1005;" onclick="togglePresentasiSlide()">Keluar (ESC)</button>
                   </div>
                 </div>
+
+                <div class="canva-inspector">
+                  <input type="text" id="cv-prop-text" placeholder="Isi teks elemen terpilih" oninput="updateElemenTerpilih()" />
+                  <input type="color" id="cv-prop-color" title="Warna teks" oninput="updateElemenTerpilih()" style="height:38px;padding:2px;" />
+                  <input type="number" id="cv-prop-size" min="11" max="64" value="18" title="Ukuran font" oninput="updateElemenTerpilih()" />
+                  <select id="cv-prop-weight" onchange="updateElemenTerpilih()">
+                    <option value="400">Regular</option>
+                    <option value="600">SemiBold</option>
+                    <option value="700">Bold</option>
+                    <option value="800">ExtraBold</option>
+                  </select>
+                  <button type="button" class="btn btn-sec" onclick="bukaTabCanva('ai', document.querySelector('.canva-rail-btn[data-tab=&quot;ai&quot;]'))">✨ Prompt AI</button>
+                </div>
+
+                <div class="canva-thumbs" id="canva-thumbs"></div>
               </div>
             </div>
           </div>
@@ -648,148 +664,65 @@
     var STORAGE_PASS_KEY = 'superapp_user_pass_v1';
 
     function getPassMap_() {
-      try {
-        var raw = localStorage.getItem(STORAGE_PASS_KEY);
-        var map = raw ? JSON.parse(raw) : {};
-        return (map && typeof map === 'object') ? map : {};
-      } catch (e) { return {}; }
+      try { var raw = localStorage.getItem(STORAGE_PASS_KEY); var map = raw ? JSON.parse(raw) : {}; return (map && typeof map === 'object') ? map : {}; } catch (e) { return {}; }
     }
-    function savePassMap_(map) {
-      try { localStorage.setItem(STORAGE_PASS_KEY, JSON.stringify(map)); } catch (e) {}
-    }
-    function getPasswordForNip_(nip) {
-      var map = getPassMap_();
-      return map[nip] || DEFAULT_PASSWORD;
-    }
+    function savePassMap_(map) { try { localStorage.setItem(STORAGE_PASS_KEY, JSON.stringify(map)); } catch (e) {} }
+    function getPasswordForNip_(nip) { var map = getPassMap_(); return map[nip] || DEFAULT_PASSWORD; }
     function fetchRemotePassMap_() {
       if (!CHAT_API_URL) return Promise.resolve(getPassMap_());
       var sep = CHAT_API_URL.indexOf('?') > -1 ? '&' : '?';
-      return fetch(CHAT_API_URL + sep + 'action=get_pass')
-        .then(function (r) { return r.json(); })
-        .then(function (res) {
-          if (res && res.ok && res.passwords && typeof res.passwords === 'object') {
-            savePassMap_(res.passwords);
-            return res.passwords;
-          }
-          return getPassMap_();
-        })
-        .catch(function () { return getPassMap_(); });
+      return fetch(CHAT_API_URL + sep + 'action=get_pass').then(function (r) { return r.json(); }).then(function (res) {
+        if (res && res.ok && res.passwords && typeof res.passwords === 'object') { savePassMap_(res.passwords); return res.passwords; }
+        return getPassMap_();
+      }).catch(function () { return getPassMap_(); });
     }
     function syncPassToServer_(action, nip, pass) {
       if (!CHAT_API_URL) return;
-      fetch(CHAT_API_URL, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: action, nip: nip, pass: pass || '' })
-      }).catch(function () {});
+      fetch(CHAT_API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: action, nip: nip, pass: pass || '' }) }).catch(function () {});
     }
     function gantiPasswordAktif_() {
       if (!nipAktif) return;
-      var passLama = prompt('Masukkan password saat ini:');
-      if (passLama === null) return;
+      var passLama = prompt('Masukkan password saat ini:'); if (passLama === null) return;
       if (passLama !== getPasswordForNip_(nipAktif)) { alert('Password saat ini salah.'); return; }
-      var passBaru = prompt('Masukkan password baru:');
-      if (passBaru === null) return;
-      passBaru = passBaru.trim();
-      if (!passBaru) { alert('Password baru tidak boleh kosong.'); return; }
-      var map = getPassMap_();
-      map[nipAktif] = passBaru;
-      savePassMap_(map);
-      syncPassToServer_('set_pass', nipAktif, passBaru);
-      catatAkses('Ganti password akun');
-      alert('Password berhasil diganti dan disinkronkan.');
+      var passBaru = prompt('Masukkan password baru:'); if (passBaru === null) return;
+      passBaru = passBaru.trim(); if (!passBaru) { alert('Password baru tidak boleh kosong.'); return; }
+      var map = getPassMap_(); map[nipAktif] = passBaru; savePassMap_(map); syncPassToServer_('set_pass', nipAktif, passBaru);
+      catatAkses('Ganti password akun'); alert('Password berhasil diganti dan disinkronkan.');
     }
     function resetPasswordKeDefault_() {
       if (!nipAktif) return;
       if (!confirm('Reset password NIP ' + nipAktif + ' ke default (pegawaitvri)?')) return;
-      var map = getPassMap_();
-      delete map[nipAktif];
-      savePassMap_(map);
-      syncPassToServer_('reset_pass', nipAktif);
-      catatAkses('Reset password ke default');
-      alert('Password direset ke default: pegawaitvri');
+      var map = getPassMap_(); delete map[nipAktif]; savePassMap_(map); syncPassToServer_('reset_pass', nipAktif);
+      catatAkses('Reset password ke default'); alert('Password direset ke default: pegawaitvri');
     }
 
     function muatUlangDashboard() {
-      var linkBtn = document.getElementById('btn-buka-dashboard');
-      if (linkBtn) linkBtn.href = DASHBOARD_APPS_SCRIPT_URL;
-      var frame = document.getElementById('iframe-dashboard');
-      if (frame) frame.src = DASHBOARD_APPS_SCRIPT_URL;
+      var linkBtn = document.getElementById('btn-buka-dashboard'); if (linkBtn) linkBtn.href = DASHBOARD_APPS_SCRIPT_URL;
+      var frame = document.getElementById('iframe-dashboard'); if (frame) frame.src = DASHBOARD_APPS_SCRIPT_URL;
       catatAkses('Muat ulang Dashboard Data');
     }
 
     var captchaCode = '';
-
     function buatCaptcha() {
-      var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      var code = '';
+      var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', code = '';
       for (var i = 0; i < 6; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
       captchaCode = code;
-
-      var canvas = document.getElementById('captcha-canvas');
-      if (!canvas) return;
-      var ctx = canvas.getContext('2d');
-      var w = canvas.width, h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = '#071022';
-      ctx.fillRect(0, 0, w, h);
-
-      for (var n = 0; n < 6; n++) {
-        ctx.strokeStyle = n % 2 === 0 ? 'rgba(34, 211, 238, 0.25)' : 'rgba(99, 102, 241, 0.28)';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(Math.random() * w, Math.random() * h);
-        ctx.lineTo(Math.random() * w, Math.random() * h);
-        ctx.stroke();
-      }
-      for (var d = 0; d < 28; d++) {
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
-        ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
-      }
-      for (var i = 0; i < code.length; i++) {
-        var x = 22 + i * 29;
-        var y = 28 + (Math.random() * 6 - 3);
-        var angle = (Math.random() * 0.36 - 0.18);
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(angle);
-        ctx.font = 'bold 21px Consolas, monospace';
-        ctx.fillStyle = i % 2 === 0 ? '#67e8f9' : '#f8fafc';
-        ctx.fillText(code.charAt(i), -6, 6);
-        ctx.restore();
-      }
+      var canvas = document.getElementById('captcha-canvas'); if (!canvas) return;
+      var ctx = canvas.getContext('2d'), w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h); ctx.fillStyle = '#071022'; ctx.fillRect(0, 0, w, h);
+      for (var n = 0; n < 6; n++) { ctx.strokeStyle = n % 2 === 0 ? 'rgba(34, 211, 238, 0.25)' : 'rgba(99, 102, 241, 0.28)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(Math.random() * w, Math.random() * h); ctx.lineTo(Math.random() * w, Math.random() * h); ctx.stroke(); }
+      for (var d = 0; d < 28; d++) { ctx.fillStyle = 'rgba(148, 163, 184, 0.35)'; ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+      for (var i = 0; i < code.length; i++) { var x = 22 + i * 29, y = 28 + (Math.random() * 6 - 3), angle = (Math.random() * 0.36 - 0.18); ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.font = 'bold 21px Consolas, monospace'; ctx.fillStyle = i % 2 === 0 ? '#67e8f9' : '#f8fafc'; ctx.fillText(code.charAt(i), -6, 6); ctx.restore(); }
     }
 
-    var STORAGE_PESERTA_KEY = 'superapp_presensi_peserta_v1';
-    var STORAGE_SESI_KEY = 'superapp_presensi_sesi_v1';
+    var STORAGE_PESERTA_KEY = 'superapp_presensi_peserta_v1', STORAGE_SESI_KEY = 'superapp_presensi_sesi_v1';
     var presensiChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('superapp_presensi_channel') : null;
-
     var STORAGE_CHAT_KEY = 'superapp_team_chat_v1';
     var chatChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('superapp_team_chat_channel') : null;
-    var chatMessages = [];
-    var chatPendingAttachment = null;
-    var chatUnread = 0;
-    var chatRecorder = null;
-    var chatChunks = [];
-    var chatPollTimer = null;
-    var chatClearedUntil = 0;
-
-    var nipAktif = '';
-    var logAkses = [];
-    var dataPeserta = [];
-    var targetKompresi = 'maksimal';
-    var fileKompresTerpilih = null;
-    var mergeFiles = [];
-
-    var modeGameAktif = 'memory';
-    var sisaWaktu = 30;
-    var timerInterval = null;
-    var gameSedangJalan = false;
-
-    var emojiPairs = ['🎬', '📺', '🎙️', '📡', '⚡', '🏆'];
-    var memCards = [], memFlipped = [], memMatchedCount = 0;
-
+    var chatMessages = [], chatPendingAttachment = null, chatUnread = 0, chatRecorder = null, chatChunks = [], chatPollTimer = null, chatClearedUntil = 0;
+    var nipAktif = '', logAkses = [], dataPeserta = [], targetKompresi = 'maksimal', fileKompresTerpilih = null, mergeFiles = [];
+    var modeGameAktif = 'memory', sisaWaktu = 30, timerInterval = null, gameSedangJalan = false;
+    var emojiPairs = ['🎬', '📺', '🎙️', '📡', '⚡', '🏆'], memCards = [], memFlipped = [], memMatchedCount = 0;
     var bankKuis = [
       { q: 'Apa kepanjangan dari ASN?', opts: ['Aparatur Sipil Negara', 'Aparatur Sektor Negara', 'Anggota Sipil Nasional', 'Administrasi Sipil Negara'], ans: 0 },
       { q: 'Berapa hasil dari 15 + 27?', opts: ['32', '42', '52', '37'], ans: 1 },
@@ -797,246 +730,253 @@
       { q: 'Berapa hasil dari 9 x 8?', opts: ['64', '72', '81', '56'], ans: 1 }
     ];
     var kuisIdx = 0, kuisSkor = 0, hcSkor = 0, hcJawaban = 0;
-
     var padelRafId = null, padelKeys = {}, padelModeLawan = '2p', padelTargetPoin = 7, padelState = null;
     var historiGame = { memory: [], kuis: [], hitung: [], padel: [] };
 
-    /* Slide Studio */
-    var SLIDE_TEMPLATES = [
-      { id: 'exec-navy', nama: 'Executive Navy', kat: 'laporan', layout: 'kpi', bg: 'linear-gradient(135deg,#0f172a,#1e3a8a)', fg: '#f8fafc', badge: 'REKAP NASIONAL', judul: 'Rekapitulasi Pegawai LPP TVRI', sub: 'Cakupan 43 Satker • Sinkronisasi Data', kpi: '5.831|3.278|2.360', poin: 'PNS aktif 56,2%;PPPK 40,5%;Kontrak 3,1%' },
-      { id: 'pepes-terracotta', nama: 'Pepes Terracotta', kat: 'editorial', layout: 'split', bg: 'linear-gradient(135deg,#431407,#9a3412)', fg: '#fff7ed', badge: 'DATA', judul: 'Sorotan Kualitas Data', sub: 'Audit kelengkapan & validasi NIP', kpi: '43|94,6%|0', poin: 'Satker terpantau;Kehadiran harian;Anomali tertangani' },
-      { id: 'paper-editorial', nama: 'Paper Editorial', kat: 'editorial', layout: 'list', bg: '#f4f1ea', fg: '#1e2421', badge: 'RINGKASAN EKSEKUTIF', judul: 'Agenda & Keputusan Rapat', sub: 'Catatan tindak lanjut unit kerja', kpi: '3|12|100%', poin: 'Finalisasi rekap bulanan;Verifikasi berkas PPPK;Jadwal sinkron SIMPEG' },
-      { id: 'forest-sage', nama: 'Forest & Sage', kat: 'laporan', layout: 'kpi', bg: 'linear-gradient(135deg,#0f2922,#2f5d50)', fg: '#ecfdf5', badge: 'MONITORING', judul: 'Sebaran Jabatan & Gender', sub: 'Proporsi L/P dan jenjang pendidikan', kpi: '3.789|2.042|5.831', poin: 'Laki-laki 65%;Perempuan 35%;Dominasi JFT & Pelaksana' },
-      { id: 'cobalt-chalk', nama: 'Cobalt Chalk', kat: 'operasional', layout: 'split', bg: 'linear-gradient(135deg,#eff6ff,#dbeafe)', fg: '#0f172a', badge: 'AUDIT BERKAS', judul: 'Checklist Kelengkapan Arsip', sub: 'SK, kontrak, sertifikat, dan HUKDIS', kpi: '98%|14|2', poin: 'Dokumen terverifikasi;Perlu pembaruan;Menunggu tanda tangan' },
-      { id: 'cyber-slate', nama: 'Cyber Slate', kat: 'laporan', layout: 'kpi', bg: 'linear-gradient(135deg,#060913,#162647)', fg: '#f1f5f9', badge: 'DASHBOARD', judul: 'Tren Masa Kerja & Usia', sub: 'Pemetaan regenerasi SDM', kpi: '4.671|976|492', poin: 'Masa kerja <10 th;Usia 50+ tahun;30+ tahun mengabdi' },
-      { id: 'sunset-card', nama: 'Warm Amber', kat: 'editorial', layout: 'list', bg: 'linear-gradient(135deg,#291d0e,#b45309)', fg: '#fef3c7', badge: 'HIGHLIGHT', judul: 'Pencapaian Tim Data', sub: 'Automasi sheet & dashboard internal', kpi: '100%|5|24/7', poin: 'Zero manual copy-paste;Akses berbasis NIP;Siap cetak PDF' },
-      { id: 'mono-archive', nama: 'Mono Archive', kat: 'operasional', layout: 'list', bg: 'linear-gradient(135deg,#18181b,#3f3f46)', fg: '#fafafa', badge: 'SOP INTERNAL', judul: 'Alur Koordinasi Satker', sub: 'Standar pelaporan lintas wilayah', kpi: 'Aceh|Jogja|Malut', poin: 'Input sheet satker;Review PIC regional;Publish rekap pusat' }
+    /* Slide Studio — Canva Mode + Tanya AI */
+    var CANVA_TEMPLATES = [
+      { nama: 'Exec Navy', bg: 'linear-gradient(135deg,#0f172a,#1d4ed8)', fg: '#f8fafc', accent: '#22d3ee' },
+      { nama: 'Pepes Coral', bg: 'linear-gradient(135deg,#431407,#c2410c)', fg: '#fff7ed', accent: '#fed7aa' },
+      { nama: 'Paper Clean', bg: '#f8fafc', fg: '#0f172a', accent: '#2563eb' },
+      { nama: 'Sage Forest', bg: 'linear-gradient(135deg,#064e3b,#0f766e)', fg: '#ecfdf5', accent: '#6ee7b7' },
+      { nama: 'Royal Violet', bg: 'linear-gradient(135deg,#1e1b4b,#6d28d9)', fg: '#f5f3ff', accent: '#c4b5fd' },
+      { nama: 'Amber Glow', bg: 'linear-gradient(135deg,#291d0e,#d97706)', fg: '#fffbeb', accent: '#fde68a' },
+      { nama: 'Cyber Slate', bg: 'linear-gradient(135deg,#060913,#1e293b)', fg: '#f1f5f9', accent: '#38bdf8' },
+      { nama: 'Rose Editorial', bg: 'linear-gradient(135deg,#4c0519,#be123c)', fg: '#fff1f2', accent: '#fda4af' }
     ];
-    var STORAGE_SLIDE_KEY = 'data_slide_studio_v1';
-    var slideDeck = [];
-    var slideAktifIdx = 0;
-    var templateAktifId = SLIDE_TEMPLATES[0].id;
+    var CANVA_BG_LIST = [
+      'linear-gradient(135deg,#0f172a,#1d4ed8)',
+      'linear-gradient(135deg,#090d16,#312e81)',
+      'linear-gradient(135deg,#134e4a,#0f172a)',
+      'linear-gradient(135deg,#431407,#9a3412)',
+      '#f8fafc',
+      '#fef3c7'
+    ];
+    var STORAGE_CANVA_KEY = 'data_canva_studio_v2';
+    var cvDeck = [], cvIdx = 0, cvSelectedId = null, cvZoom = 1, cvTab = 'ai', cvHistory = [];
+
+    function buatSlideDariData(judul, sub, kpis, poins, tpl) {
+      var t = tpl || CANVA_TEMPLATES[0];
+      var els = [
+        { id: 'e_' + Math.random().toString(36).slice(2, 8), type: 'badge', x: 40, y: 34, w: 170, h: 32, text: 'PRESENTASI AI', color: '#0f172a', bg: t.accent, size: 11, weight: 800 },
+        { id: 'e_' + Math.random().toString(36).slice(2, 8), type: 'text', x: 40, y: 78, w: 710, h: 56, text: judul, color: t.fg, bg: 'transparent', size: 32, weight: 800 },
+        { id: 'e_' + Math.random().toString(36).slice(2, 8), type: 'text', x: 40, y: 134, w: 680, h: 36, text: sub, color: t.fg, bg: 'transparent', size: 15, weight: 400 }
+      ];
+      (kpis || ['100%', '43 Satker', 'Zero Error']).slice(0, 3).forEach(function (k, i) {
+        els.push({ id: 'e_' + Math.random().toString(36).slice(2, 8), type: 'card', x: 40 + i * 244, y: 192, w: 226, h: 86, text: k, color: t.fg, bg: 'rgba(255,255,255,0.12)', size: 22, weight: 800 });
+      });
+      els.push({ id: 'e_' + Math.random().toString(36).slice(2, 8), type: 'text', x: 40, y: 302, w: 710, h: 118, text: (poins || ['Poin utama 1', 'Poin utama 2', 'Poin utama 3']).map(function (p) { return '• ' + p; }).join('\n'), color: t.fg, bg: 'rgba(0,0,0,0.18)', size: 15, weight: 500 });
+      return { bg: t.bg, fg: t.fg, accent: t.accent, elements: els };
+    }
 
     function initSlideStudio() {
-      try {
-        var raw = localStorage.getItem(STORAGE_SLIDE_KEY);
-        slideDeck = raw ? JSON.parse(raw) : [];
-      } catch (e) { slideDeck = []; }
-      if (!Array.isArray(slideDeck) || !slideDeck.length) {
-        slideDeck = [Object.assign({}, SLIDE_TEMPLATES[0]), Object.assign({}, SLIDE_TEMPLATES[1])];
+      try { cvDeck = JSON.parse(localStorage.getItem(STORAGE_CANVA_KEY) || 'null') || []; } catch (e) { cvDeck = []; }
+      if (!cvDeck.length) {
+        cvDeck = [
+          buatSlideDariData('Rekapitulasi Pegawai & Satker', 'Ringkasan eksekutif sinkronisasi data nasional', ['5.831 ASN', '3.278 PPPK', '43 Satker'], ['Validasi NIP & status aktif', 'Pemantauan ketepatan rekap bulanan', 'Siap ekspor laporan pimpinan'], CANVA_TEMPLATES[0]),
+          buatSlideDariData('Sorotan Kualitas Data', 'Audit kelengkapan arsip & tindak lanjut', ['94,6% Lengkap', '12 Revisi', '0 Duplikat'], ['Prioritas satker dengan selisih data', 'Koordinasi PIC wilayah', 'Target selesai akhir pekan'], CANVA_TEMPLATES[1])
+        ];
       }
-      renderGaleriTemplateSlide();
-      renderSlideStudio();
+      cvIdx = 0;
+      cvSelectedId = cvDeck[0].elements[1] ? cvDeck[0].elements[1].id : null;
+      renderCanvaDrawer();
+      renderCanvaAll();
     }
-    function simpanSlideDeck() {
-      try { localStorage.setItem(STORAGE_SLIDE_KEY, JSON.stringify(slideDeck)); } catch (e) {}
-    }
-    function renderGaleriTemplateSlide() {
-      var kat = (document.getElementById('slide-kategori-filter') || {}).value || 'semua';
-      var grid = document.getElementById('slide-tpl-grid');
-      if (!grid) return;
-      var list = SLIDE_TEMPLATES.filter(function (t) { return kat === 'semua' || t.kat === kat; });
-      grid.innerHTML = list.map(function (t) {
-        var active = t.id === templateAktifId ? 'active' : '';
-        return '<button type="button" class="slide-tpl-card ' + active + '" onclick="terapkanTemplateSlide(\'' + t.id + '\')">' +
-          '<div class="slide-tpl-mini" style="background:' + t.bg + ';color:' + t.fg + ';">' + t.nama + '</div>' +
-          '<div style="font-size:11px;font-weight:700;">' + t.nama + '</div>' +
-          '<div style="font-size:10px;color:#94a3b8;">' + t.layout.toUpperCase() + '</div>' +
-          '</button>';
-      }).join('');
-    }
-    function terapkanTemplateSlide(id) {
-      var tpl = SLIDE_TEMPLATES.find(function (t) { return t.id === id; });
-      if (!tpl) return;
-      templateAktifId = id;
-      var cur = slideDeck[slideAktifIdx] || {};
-      slideDeck[slideAktifIdx] = Object.assign({}, tpl, {
-        judul: cur.judul || tpl.judul,
-        sub: cur.sub || tpl.sub,
-        poin: cur.poin || tpl.poin,
-        kpi: cur.kpi || tpl.kpi
-      });
-      simpanSlideDeck();
-      renderGaleriTemplateSlide();
-      renderSlideStudio();
-    }
-    function tambahSlideBaru() {
-      var base = SLIDE_TEMPLATES[slideDeck.length % SLIDE_TEMPLATES.length];
-      slideDeck.push(Object.assign({}, base, { judul: 'Slide ' + (slideDeck.length + 1) }));
-      slideAktifIdx = slideDeck.length - 1;
-      simpanSlideDeck();
-      renderSlideStudio();
-    }
-    function duplikatSlideAktif() {
-      if (!slideDeck.length) return;
-      var copy = Object.assign({}, slideDeck[slideAktifIdx]);
-      slideDeck.splice(slideAktifIdx + 1, 0, copy);
-      slideAktifIdx += 1;
-      simpanSlideDeck();
-      renderSlideStudio();
-    }
-    function hapusSlideAktif() {
-      if (slideDeck.length <= 1) return;
-      slideDeck.splice(slideAktifIdx, 1);
-      slideAktifIdx = Math.max(0, slideAktifIdx - 1);
-      simpanSlideDeck();
-      renderSlideStudio();
-    }
-    function updateSlideAktif() {
-      var s = slideDeck[slideAktifIdx];
-      if (!s) return;
-      s.badge = document.getElementById('slide-inp-badge').value;
-      s.judul = document.getElementById('slide-inp-judul').value;
-      s.sub = document.getElementById('slide-inp-sub').value;
-      s.kpi = document.getElementById('slide-inp-kpi').value;
-      s.poin = document.getElementById('slide-inp-poin').value;
-      simpanSlideDeck();
-      renderSlideStageOnly();
-      renderSlideThumbs();
-    }
-    function renderSlideStageOnly() {
-      var s = slideDeck[slideAktifIdx];
-      if (!s) return;
-      var stage = document.getElementById('slide-stage');
-      stage.style.background = s.bg;
-      stage.style.color = s.fg;
-      document.getElementById('slide-badge').textContent = s.badge || '';
-      document.getElementById('slide-view-judul').textContent = s.judul || '';
-      document.getElementById('slide-view-sub').textContent = s.sub || '';
-      document.getElementById('slide-view-num').textContent = (slideAktifIdx + 1) + ' / ' + slideDeck.length;
 
-      var kpis = (s.kpi || '').split('|').slice(0, 3);
-      var poins = (s.poin || '').split(';').map(function (p) { return p.trim(); }).filter(Boolean);
-      var kpiHtml = '<div class="slide-kpis">' + kpis.map(function (val, i) {
-        return '<div class="slide-kpi-box"><div style="font-size:10px;opacity:0.75;">METRIK ' + (i + 1) + '</div><div style="font-size:20px;font-weight:800;">' + escapeHtml(val) + '</div></div>';
-      }).join('') + '</div>';
-      var listHtml = '<ul style="margin-top:12px;padding-left:18px;font-size:13px;line-height:1.6;">' + poins.map(function (p) { return '<li>' + escapeHtml(p) + '</li>'; }).join('') + '</ul>';
-      document.getElementById('slide-view-body').innerHTML = (s.layout === 'list' ? listHtml : kpiHtml + listHtml);
+    function pushUndoCanva() { cvHistory.push(JSON.stringify(cvDeck)); if (cvHistory.length > 25) cvHistory.shift(); }
+    function undoCanva() { if (!cvHistory.length) return; cvDeck = JSON.parse(cvHistory.pop()); simpanCanva(); renderCanvaAll(); }
+    function simpanCanva() { try { localStorage.setItem(STORAGE_CANVA_KEY, JSON.stringify(cvDeck)); } catch (e) {} }
+
+    function bukaTabCanva(tab, btn) {
+      cvTab = tab;
+      document.querySelectorAll('.canva-rail-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === tab); });
+      renderCanvaDrawer();
     }
-    function renderSlideThumbs() {
-      var wrap = document.getElementById('slide-thumbs');
-      if (!wrap) return;
-      wrap.innerHTML = slideDeck.map(function (s, idx) {
-        return '<button type="button" class="slide-thumb ' + (idx === slideAktifIdx ? 'active' : '') + '" style="background:' + s.bg + ';color:' + s.fg + ';" onclick="slideAktifIdx=' + idx + ';renderSlideStudio();">' +
-          '<span style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + (idx + 1) + '. ' + escapeHtml(s.judul || 'Slide') + '</span>' +
-          '<span style="opacity:0.75;">' + escapeHtml(s.nama || '') + '</span>' +
-          '</button>';
+
+    function renderCanvaDrawer() {
+      var d = document.getElementById('canva-drawer');
+      if (!d) return;
+      if (cvTab === 'ai') {
+        d.innerHTML = '<strong style="font-size:13px;color:#67e8f9;">✨ Tanya AI — Prompt ke Slide</strong>' +
+          '<p style="font-size:11px;color:#94a3b8;margin:6px 0 8px;">Tulis topik/prompt, AI langsung susun slide lengkap di kanvas.</p>' +
+          '<textarea id="ai-slide-prompt" rows="4" placeholder="Contoh: Rapat evaluasi SIMPEG & PPPK, target 100% validasi, kendala jaringan satker"></textarea>' +
+          '<div class="row" style="margin-top:8px;">' +
+          '<select id="ai-slide-count" style="flex:1;"><option value="1">1 Slide</option><option value="2" selected>2 Slide</option><option value="3">3 Slide</option></select>' +
+          '<select id="ai-slide-style" style="flex:1;">' + CANVA_TEMPLATES.map(function (t, i) { return '<option value="' + i + '">' + t.nama + '</option>'; }).join('') + '</select>' +
+          '</div>' +
+          '<button type="button" class="btn btn-full" onclick="generateSlideDenganAI()">Generate Slide Sekarang</button>' +
+          '<div id="ai-slide-status" class="info"></div>';
+      } else if (cvTab === 'tpl') {
+        d.innerHTML = '<strong style="font-size:13px;color:#67e8f9;">🎨 Template Siap Pakai</strong>' +
+          '<div class="canva-tpl-grid">' + CANVA_TEMPLATES.map(function (t, i) {
+            return '<button type="button" class="canva-tpl-btn" onclick="terapkanTemaCanva(' + i + ')"><div class="canva-tpl-sw" style="background:' + t.bg + ';"></div><div style="font-size:11px;font-weight:700;">' + t.nama + '</div></button>';
+          }).join('') + '</div>';
+      } else if (cvTab === 'teks') {
+        d.innerHTML = '<strong style="font-size:13px;color:#67e8f9;">T Tambah Teks</strong>' +
+          '<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">' +
+          '<button type="button" class="btn btn-sec" onclick="tambahElemenCanva(\'text\',\'Judul Utama\',34,800)">+ Tambah Heading</button>' +
+          '<button type="button" class="btn btn-sec" onclick="tambahElemenCanva(\'text\',\'Subjudul atau keterangan singkat\',18,600)">+ Tambah Subheading</button>' +
+          '<button type="button" class="btn btn-sec" onclick="tambahElemenCanva(\'text\',\'• Poin satu\\n• Poin dua\\n• Poin tiga\',15,500)">+ Tambah Bullet List</button>' +
+          '</div>';
+      } else if (cvTab === 'elemen') {
+        d.innerHTML = '<strong style="font-size:13px;color:#67e8f9;">◆ Elemen &amp; Kartu</strong>' +
+          '<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">' +
+          '<button type="button" class="btn btn-sec" onclick="tambahElemenCanva(\'card\',\'KPI / Angka\',24,800)">+ Kartu KPI / Box</button>' +
+          '<button type="button" class="btn btn-sec" onclick="tambahElemenCanva(\'badge\',\'HIGHLIGHT\',11,800)">+ Badge / Tag</button>' +
+          '</div>';
+      } else {
+        d.innerHTML = '<strong style="font-size:13px;color:#67e8f9;">▣ Latar Belakang</strong>' +
+          '<div class="canva-tpl-grid">' + CANVA_BG_LIST.map(function (bg) {
+            return '<button type="button" class="canva-tpl-btn" onclick="ubahBgCanva(\'' + bg + '\')"><div class="canva-tpl-sw" style="background:' + bg + ';"></div><div style="font-size:10px;">Terapkan</div></button>';
+          }).join('') + '</div>';
+      }
+    }
+
+    function generateSlideDenganAI() {
+      var prompt = ((document.getElementById('ai-slide-prompt') || {}).value || '').trim();
+      var count = parseInt((document.getElementById('ai-slide-count') || {}).value || '2', 10);
+      var tpl = CANVA_TEMPLATES[parseInt((document.getElementById('ai-slide-style') || {}).value || '0', 10)] || CANVA_TEMPLATES[0];
+      if (!prompt) { document.getElementById('ai-slide-status').textContent = 'Isi prompt dulu ya.'; return; }
+      pushUndoCanva();
+      var parts = prompt.split(/[,;\n]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+      var judulUtama = parts[0] || 'Ringkasan Presentasi';
+      var slidesBaru = [];
+      for (var i = 0; i < count; i++) {
+        var judul = i === 0 ? judulUtama : (judulUtama + ' — Bagian ' + (i + 1));
+        var sub = i === 0 ? 'Disusun otomatis oleh Tanya AI' : 'Rincian eksekusi, metrik, dan langkah lanjutan';
+        var poins = parts.length > 1 ? parts.slice(1) : ['Fokus prioritas utama', 'Sinkronisasi data & PIC', 'Evaluasi hasil berkala'];
+        slidesBaru.push(buatSlideDariData(judul, sub, ['Slide ' + (i + 1), 'Target 100%', 'Aktif'], poins, tpl));
+      }
+      cvDeck = cvDeck.concat(slidesBaru);
+      cvIdx = cvDeck.length - slidesBaru.length;
+      simpanCanva(); renderCanvaAll();
+      document.getElementById('ai-slide-status').textContent = slidesBaru.length + ' slide berhasil dibuat!';
+    }
+
+    function terapkanTemaCanva(idx) { var t = CANVA_TEMPLATES[idx]; var s = cvDeck[cvIdx]; if (!t || !s) return; pushUndoCanva(); s.bg = t.bg; s.fg = t.fg; s.accent = t.accent; s.elements.forEach(function (e) { if (e.type === 'text') e.color = t.fg; if (e.type === 'badge') e.bg = t.accent; }); simpanCanva(); renderCanvaAll(); }
+    function ubahBgCanva(bg) { if (!cvDeck[cvIdx]) return; pushUndoCanva(); cvDeck[cvIdx].bg = bg; simpanCanva(); renderCanvaAll(); }
+    function tambahSlideKosong() { pushUndoCanva(); var t = CANVA_TEMPLATES[cvDeck.length % CANVA_TEMPLATES.length]; cvDeck.push(buatSlideDariData('Slide Baru ' + (cvDeck.length + 1), 'Klik elemen untuk mengedit atau drag bebas', ['KPI 1', 'KPI 2', 'KPI 3'], ['Poin pertama', 'Poin kedua'], t)); cvIdx = cvDeck.length - 1; simpanCanva(); renderCanvaAll(); }
+    function duplikatSlideCanva() { if (!cvDeck[cvIdx]) return; pushUndoCanva(); cvDeck.splice(cvIdx + 1, 0, JSON.parse(JSON.stringify(cvDeck[cvIdx]))); cvIdx += 1; simpanCanva(); renderCanvaAll(); }
+    function geserSlideCanva(d) { cvIdx = Math.max(0, Math.min(cvDeck.length - 1, cvIdx + d)); renderCanvaAll(); }
+    function ubahZoomCanva(delta) { cvZoom = Math.max(0.6, Math.min(1.25, Number((cvZoom + delta).toFixed(2)))); document.getElementById('canva-zoom-lbl').textContent = Math.round(cvZoom * 100) + '%'; document.getElementById('canva-stage').style.transform = 'scale(' + cvZoom + ')'; }
+
+    function tambahElemenCanva(type, text, size, weight) {
+      var s = cvDeck[cvIdx]; if (!s) return; pushUndoCanva();
+      var el = { id: 'e_' + Math.random().toString(36).slice(2, 8), type: type, x: 90, y: 120, w: type === 'badge' ? 140 : 280, h: type === 'card' ? 84 : 46, text: text, color: type === 'badge' ? '#0f172a' : s.fg, bg: type === 'card' ? 'rgba(255,255,255,0.14)' : (type === 'badge' ? s.accent : 'transparent'), size: size, weight: weight };
+      s.elements.push(el); cvSelectedId = el.id; simpanCanva(); renderCanvaAll();
+    }
+    function bawaKeDepanCanva() { var s = cvDeck[cvIdx]; if (!s || !cvSelectedId) return; var i = s.elements.findIndex(function (e) { return e.id === cvSelectedId; }); if (i > -1) { var el = s.elements.splice(i, 1)[0]; s.elements.push(el); simpanCanva(); renderCanvaAll(); } }
+    function hapusElemenCanva() { var s = cvDeck[cvIdx]; if (!s || !cvSelectedId) return; pushUndoCanva(); s.elements = s.elements.filter(function (e) { return e.id !== cvSelectedId; }); cvSelectedId = null; simpanCanva(); renderCanvaAll(); }
+    function updateElemenTerpilih() {
+      var s = cvDeck[cvIdx]; if (!s || !cvSelectedId) return;
+      var el = s.elements.find(function (e) { return e.id === cvSelectedId; }); if (!el) return;
+      el.text = document.getElementById('cv-prop-text').value;
+      el.color = document.getElementById('cv-prop-color').value;
+      el.size = parseInt(document.getElementById('cv-prop-size').value || '18', 10);
+      el.weight = parseInt(document.getElementById('cv-prop-weight').value || '600', 10);
+      simpanCanva(); renderCanvaStage(); renderCanvaThumbs();
+    }
+
+    function renderCanvaAll() { renderCanvaStage(); renderCanvaThumbs(); syncInspectorCanva(); }
+    function syncInspectorCanva() {
+      var s = cvDeck[cvIdx]; if (!s) return;
+      var el = s.elements.find(function (e) { return e.id === cvSelectedId; }) || s.elements[0];
+      if (!el) return;
+      cvSelectedId = el.id;
+      document.getElementById('cv-prop-text').value = el.text || '';
+      document.getElementById('cv-prop-size').value = el.size || 18;
+      document.getElementById('cv-prop-weight').value = String(el.weight || 600);
+    }
+
+    function renderCanvaStage() {
+      var stage = document.getElementById('canva-stage'); var s = cvDeck[cvIdx]; if (!stage || !s) return;
+      document.getElementById('canva-slide-counter').textContent = (cvIdx + 1) + ' / ' + cvDeck.length;
+      var exitBtn = document.getElementById('slide-exit-fs');
+      stage.style.background = s.bg; stage.innerHTML = ''; if (exitBtn) stage.appendChild(exitBtn);
+
+      s.elements.forEach(function (el) {
+        var div = document.createElement('div');
+        div.className = 'cv-el' + (el.id === cvSelectedId ? ' selected' : '');
+        div.style.left = el.x + 'px'; div.style.top = el.y + 'px'; div.style.width = el.w + 'px'; div.style.minHeight = el.h + 'px';
+        div.style.color = el.color; div.style.background = el.bg || 'transparent';
+        div.style.fontSize = (el.size || 16) + 'px'; div.style.fontWeight = el.weight || 600;
+        div.style.whiteSpace = 'pre-line'; div.textContent = el.text;
+        if (el.type === 'badge') { div.style.borderRadius = '999px'; div.style.textAlign = 'center'; }
+
+        var handle = document.createElement('div'); handle.className = 'cv-resize'; div.appendChild(handle);
+        div.addEventListener('mousedown', function (e) {
+          e.stopPropagation(); cvSelectedId = el.id; syncInspectorCanva();
+          var isResize = e.target === handle; var startX = e.clientX, startY = e.clientY, origX = el.x, origY = el.y, origW = el.w, origH = el.h;
+          pushUndoCanva();
+          function onMove(ev) {
+            if (isResize) { el.w = Math.max(80, origW + (ev.clientX - startX)); el.h = Math.max(32, origH + (ev.clientY - startY)); }
+            else { el.x = Math.max(0, origX + (ev.clientX - startX)); el.y = Math.max(0, origY + (ev.clientY - startY)); }
+            div.style.left = el.x + 'px'; div.style.top = el.y + 'px'; div.style.width = el.w + 'px'; div.style.minHeight = el.h + 'px';
+          }
+          function onUp() { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); simpanCanva(); renderCanvaThumbs(); }
+          window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onUp);
+          renderCanvaStage();
+        });
+        stage.appendChild(div);
+      });
+    }
+
+    function renderCanvaThumbs() {
+      var wrap = document.getElementById('canva-thumbs'); if (!wrap) return;
+      wrap.innerHTML = cvDeck.map(function (s, i) {
+        var title = (s.elements[1] && s.elements[1].text) || ('Slide ' + (i + 1));
+        return '<button type="button" class="canva-thumb ' + (i === cvIdx ? 'active' : '') + '" style="background:' + s.bg + ';color:' + s.fg + ';" onclick="cvIdx=' + i + ';renderCanvaAll();">' +
+          '<div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + (i + 1) + '. ' + escapeHtml(title) + '</div>' +
+          '<div style="opacity:0.75;margin-top:4px;">' + s.elements.length + ' elemen</div></button>';
       }).join('');
     }
-    function renderSlideStudio() {
-      var s = slideDeck[slideAktifIdx];
-      if (!s) return;
-      templateAktifId = s.id || templateAktifId;
-      document.getElementById('slide-inp-badge').value = s.badge || '';
-      document.getElementById('slide-inp-judul').value = s.judul || '';
-      document.getElementById('slide-inp-sub').value = s.sub || '';
-      document.getElementById('slide-inp-kpi').value = s.kpi || '';
-      document.getElementById('slide-inp-poin').value = s.poin || '';
-      renderSlideStageOnly();
-      renderSlideThumbs();
-    }
+
     function togglePresentasiSlide() {
-      var stage = document.getElementById('slide-stage');
+      var stage = document.getElementById('canva-stage');
       var exitBtn = document.getElementById('slide-exit-fs');
       var isFs = stage.classList.toggle('fullscreen-mode');
-      exitBtn.style.display = isFs ? 'inline-flex' : 'none';
+      stage.style.transform = isFs ? 'none' : ('scale(' + cvZoom + ')');
+      if (exitBtn) exitBtn.style.display = isFs ? 'inline-flex' : 'none';
     }
 
     function setChatVisibility(visible) {
-      var fab = document.getElementById('chat-fab');
-      var drawer = document.getElementById('chat-drawer');
+      var fab = document.getElementById('chat-fab'), drawer = document.getElementById('chat-drawer');
       if (!fab || !drawer) return;
       if (visible) {
-        fab.style.display = 'flex';
-        muatChatDariStorage();
-        renderChatMessages();
-        ambilChatDariServer();
+        fab.style.display = 'flex'; muatChatDariStorage(); renderChatMessages(); ambilChatDariServer();
         if (chatPollTimer) clearInterval(chatPollTimer);
         if (CHAT_API_URL) chatPollTimer = setInterval(ambilChatDariServer, 4000);
       } else {
         if (chatPollTimer) { clearInterval(chatPollTimer); chatPollTimer = null; }
-        fab.style.display = 'none';
-        drawer.style.display = 'none';
-        chatUnread = 0;
-        updateChatBadge();
+        fab.style.display = 'none'; drawer.style.display = 'none'; chatUnread = 0; updateChatBadge();
       }
     }
-
-    function updateChatBadge() {
-      var badge = document.getElementById('chat-badge');
-      if (!badge) return;
-      if (chatUnread > 0) {
-        badge.style.display = 'flex';
-        badge.textContent = chatUnread > 99 ? '99+' : String(chatUnread);
-      } else {
-        badge.style.display = 'none';
-      }
-    }
-
-    function muatChatDariStorage() {
-      try {
-        var raw = localStorage.getItem(STORAGE_CHAT_KEY);
-        chatMessages = raw ? JSON.parse(raw) : [];
-        if (!Array.isArray(chatMessages)) chatMessages = [];
-      } catch (e) { chatMessages = []; }
-    }
-
-    function simpanChatKeStorage() {
-      try {
-        localStorage.setItem(STORAGE_CHAT_KEY, JSON.stringify(chatMessages.slice(-80)));
-      } catch (e) {
-        document.getElementById('chat-status-lbl').textContent = 'Storage penuh — gunakan file lebih kecil';
-      }
-    }
-
+    function updateChatBadge() { var badge = document.getElementById('chat-badge'); if (!badge) return; if (chatUnread > 0) { badge.style.display = 'flex'; badge.textContent = chatUnread > 99 ? '99+' : String(chatUnread); } else { badge.style.display = 'none'; } }
+    function muatChatDariStorage() { try { var raw = localStorage.getItem(STORAGE_CHAT_KEY); chatMessages = raw ? JSON.parse(raw) : []; if (!Array.isArray(chatMessages)) chatMessages = []; } catch (e) { chatMessages = []; } }
+    function simpanChatKeStorage() { try { localStorage.setItem(STORAGE_CHAT_KEY, JSON.stringify(chatMessages.slice(-80))); } catch (e) { document.getElementById('chat-status-lbl').textContent = 'Storage penuh — gunakan file lebih kecil'; } }
     function gabungPesanChat(serverMsgs) {
       if (!Array.isArray(serverMsgs)) return false;
       var seen = {}, merged = [], adaBaru = false, lamaIds = {};
       chatMessages.forEach(function (m) { lamaIds[m.id || (m.nip + '|' + m.waktu + '|' + m.text)] = true; });
-      serverMsgs.concat(chatMessages).forEach(function (m) {
-        var k = m.id || (m.nip + '|' + m.waktu + '|' + m.text);
-        if (!seen[k]) {
-          seen[k] = true;
-          merged.push(m);
-          if (!lamaIds[k] && m.nip !== nipAktif) adaBaru = true;
-        }
-      });
-      chatMessages = merged.slice(-80);
-      simpanChatKeStorage();
-      return adaBaru;
+      serverMsgs.concat(chatMessages).forEach(function (m) { var k = m.id || (m.nip + '|' + m.waktu + '|' + m.text); if (!seen[k]) { seen[k] = true; merged.push(m); if (!lamaIds[k] && m.nip !== nipAktif) adaBaru = true; } });
+      chatMessages = merged.slice(-80); simpanChatKeStorage(); return adaBaru;
     }
-
     function ambilChatDariServer() {
-      if (!CHAT_API_URL || !nipAktif) return;
-      if (Date.now() < chatClearedUntil) return;
-      fetch(CHAT_API_URL, { method: 'GET' })
-        .then(function (r) { return r.json(); })
-        .then(function (res) {
-          if (Date.now() < chatClearedUntil) return;
-          if (res && res.ok && Array.isArray(res.messages)) {
-            if (!res.messages.length) { chatMessages = []; simpanChatKeStorage(); renderChatMessages(); return; }
-            var adaBaru = gabungPesanChat(res.messages);
-            renderChatMessages();
-            var drawer = document.getElementById('chat-drawer');
-            if (adaBaru && drawer && drawer.style.display !== 'flex') { chatUnread += 1; updateChatBadge(); }
-          }
-        })
-        .catch(function () {});
+      if (!CHAT_API_URL || !nipAktif || Date.now() < chatClearedUntil) return;
+      fetch(CHAT_API_URL, { method: 'GET' }).then(function (r) { return r.json(); }).then(function (res) {
+        if (Date.now() < chatClearedUntil) return;
+        if (res && res.ok && Array.isArray(res.messages)) {
+          if (!res.messages.length) { chatMessages = []; simpanChatKeStorage(); renderChatMessages(); return; }
+          var adaBaru = gabungPesanChat(res.messages); renderChatMessages();
+          var drawer = document.getElementById('chat-drawer');
+          if (adaBaru && drawer && drawer.style.display !== 'flex') { chatUnread += 1; updateChatBadge(); }
+        }
+      }).catch(function () {});
     }
-
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, function (m) {
-        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
-      });
-    }
-
+    function escapeHtml(str) { return String(str || '').replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
     function renderChatMessages() {
-      var box = document.getElementById('chat-messages');
-      if (!box) return;
-      if (!chatMessages.length) {
-        box.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:12px;margin:auto 0;">Belum ada obrolan. Ketik pesan atau drop foto, suara, video, maupun file.</div>';
-        return;
-      }
+      var box = document.getElementById('chat-messages'); if (!box) return;
+      if (!chatMessages.length) { box.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:12px;margin:auto 0;">Belum ada obrolan. Ketik pesan atau drop foto, suara, video, maupun file.</div>'; return; }
       box.innerHTML = chatMessages.map(function (m) {
         var isMe = m.nip === nipAktif, mediaHtml = '';
         if (m.attachment && (m.attachment.dataUrl || m.attachment.url)) {
@@ -1051,18 +991,13 @@
       }).join('');
       box.scrollTop = box.scrollHeight;
     }
-
     function setChatAttachment(fileOrObj) {
       chatPendingAttachment = fileOrObj || null;
       var bar = document.getElementById('chat-attach-bar'), lbl = document.getElementById('chat-attach-name');
       if (!bar || !lbl) return;
-      if (chatPendingAttachment) {
-        var kb = Math.round((chatPendingAttachment.size || 0) / 1024);
-        lbl.textContent = '📎 ' + chatPendingAttachment.name + (kb ? ' (' + kb + ' KB)' : '');
-        bar.style.display = 'flex';
-      } else { lbl.textContent = ''; bar.style.display = 'none'; }
+      if (chatPendingAttachment) { var kb = Math.round((chatPendingAttachment.size || 0) / 1024); lbl.textContent = '📎 ' + chatPendingAttachment.name + (kb ? ' (' + kb + ' KB)' : ''); bar.style.display = 'flex'; }
+      else { lbl.textContent = ''; bar.style.display = 'none'; }
     }
-
     function handleChatFile(file) {
       if (!file) return;
       if (file.size > 2.5 * 1024 * 1024) { document.getElementById('chat-status-lbl').textContent = 'Maks 2.5 MB untuk simpan lokal browser'; return; }
@@ -1070,7 +1005,6 @@
       reader.onload = function () { setChatAttachment({ name: file.name, mime: file.type || 'application/octet-stream', size: file.size, dataUrl: reader.result }); };
       reader.readAsDataURL(file);
     }
-
     function kirimPesanChat() {
       if (!nipAktif) return;
       var inp = document.getElementById('chat-text-input'), text = (inp && inp.value ? inp.value : '').trim();
@@ -1170,10 +1104,7 @@
         var expectedPass = (remoteMap && remoteMap[nip]) ? remoteMap[nip] : getPasswordForNip_(nip);
         if (!akun || pass !== expectedPass) {
           err.textContent = 'NIP tidak terdaftar atau password salah.';
-          if (capEl) capEl.value = '';
-          buatCaptcha();
-          if (passEl) passEl.focus();
-          return;
+          if (capEl) capEl.value = ''; buatCaptcha(); if (passEl) passEl.focus(); return;
         }
         err.textContent = ''; nipAktif = nip; if (passEl) passEl.value = ''; if (capEl) capEl.value = '';
         document.getElementById('lbl-nip').textContent = 'NIP: ' + nip + ' • ' + akun.nama;
@@ -1195,13 +1126,11 @@
       document.getElementById('tool-' + tool).classList.add('active');
       if (btn) btn.classList.add('active');
       if (tool === 'dashboard') {
-        var linkBtn = document.getElementById('btn-buka-dashboard');
-        if (linkBtn) linkBtn.href = DASHBOARD_APPS_SCRIPT_URL;
-        var frame = document.getElementById('iframe-dashboard');
-        if (frame && (!frame.src || frame.src === 'about:blank')) frame.src = DASHBOARD_APPS_SCRIPT_URL;
+        var linkBtn = document.getElementById('btn-buka-dashboard'); if (linkBtn) linkBtn.href = DASHBOARD_APPS_SCRIPT_URL;
+        var frame = document.getElementById('iframe-dashboard'); if (frame && (!frame.src || frame.src === 'about:blank')) frame.src = DASHBOARD_APPS_SCRIPT_URL;
       }
       if (tool === 'presensi') { muatDataPresensiDariStorage(); updateLinkDanRekap(); }
-      if (tool === 'slide') { renderSlideStudio(); }
+      if (tool === 'slide') { renderCanvaAll(); }
       catatAkses('Buka modul ' + tool);
     }
 
@@ -1278,10 +1207,11 @@
     if (presensiChannel) { presensiChannel.onmessage = function (ev) { if (ev && ev.data && ev.data.type === 'PRESENSI_UPDATED') { muatDataPresensiDariStorage(); updateLinkDanRekap(); } }; }
     window.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
-        var stage = document.getElementById('slide-stage');
+        var stage = document.getElementById('canva-stage');
         var exitBtn = document.getElementById('slide-exit-fs');
         if (stage && stage.classList.contains('fullscreen-mode')) {
           stage.classList.remove('fullscreen-mode');
+          stage.style.transform = 'scale(' + cvZoom + ')';
           if (exitBtn) exitBtn.style.display = 'none';
         }
       }
@@ -1302,13 +1232,10 @@
     (function () {
       try {
         var loginBox = document.getElementById('login-box'), mainApp = document.getElementById('main-app');
-        if (loginBox) loginBox.style.display = 'flex';
-        if (mainApp) mainApp.style.display = 'none';
-        setChatVisibility(false);
+        if (loginBox) loginBox.style.display = 'flex'; if (mainApp) mainApp.style.display = 'none'; setChatVisibility(false);
       } catch (e) {}
       try {
-        buatCaptcha();
-        muatDataPresensiDariStorage(); updateLinkDanRekap(); renderLog(); renderHistoriGame(); initSlideStudio();
+        buatCaptcha(); muatDataPresensiDariStorage(); updateLinkDanRekap(); renderLog(); renderHistoriGame(); initSlideStudio();
       } catch (e) {
         var errEl = document.getElementById('login-err');
         if (errEl) errEl.textContent = 'Peringatan storage: ' + (e && e.message ? e.message : e);
